@@ -1,4 +1,3 @@
-// C++ program to illustrate the client application in the socket programming
 #include <cstring>
 #include <iostream>
 #include <netinet/in.h>
@@ -35,8 +34,18 @@ void connectAndSend(const std::string& serverIP, const std::string& commandstrin
 }
 
 int main(int argc, char* argv[]) {
-    std::vector<std::string> serverIPs = {"192.168.0.253", "192.168.0.125"};
-
+    std::vector<std::string> serverIPs = {
+        "172.22.158.155", // VM1
+        "172.22.94.155",  // VM2
+        "172.22.156.156", // VM3 
+        "172.22.158.156", // VM4
+        "172.22.94.156",  // VM5
+        "172.22.156.157", // VM6
+        "172.22.158.157", // VM7
+        "172.22.94.157",  // VM8
+        "172.22.156.158", // VM9
+        "172.22.158.158"  // VM10
+        };
     std::stringstream command;
     for (int i = 1; i < argc; i++) {
         command << argv[i] << " ";
@@ -49,6 +58,5 @@ int main(int argc, char* argv[]) {
     for (auto& thread : threads) {
         thread.join();
     }
-
     return 0;
 }
