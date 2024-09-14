@@ -8,8 +8,11 @@
 #include <vector>
 #include <thread>
 #include <map>
+#include <fstream>
 
 using namespace std;
+
+int totalLines = 0;
 
 //declare a function that used in each thread, the fucntion initilize connection to each server and send over the grep command
 //reference resources: https://www.geeksforgeeks.org/socket-programming-in-cpp/
@@ -32,20 +35,59 @@ void initilizeConnectionAndSendCommand(const string& serverIP, const int& VMnumb
         // reference resources: https://pubs.opengroup.org/onlinepubs/007904975/functions/recv.html
         //receiving data from the server
         int readbytes = 0;
+        //track the total number of matching lines
+        string lastpacket = "";
+        string lastline = "";
+
+        //reference resources: https://www.cprogramming.com/tutorial/lesson10.html
+        //open a file
+        string filename = "VM" + to_string(VMnumber) + ".output";
+        ofstream log(filename);
+
+        //check whether it is valid
+        if(!log.is_open()) {
+            cout << "Failed to open log file: " << filename << endl;
+            close(clientSocket);
+            return;
+        }
 
         while (true) {
             char receivebuffer[1024] = {};
-            readbytes = recv(clientSocket, receivebuffer, sizeof(receivebuffer), 0);
+            readbytes = recv(clientSocket, receivebuffer, sizeof(receivebuffer) - 1, 0);
             if(readbytes > 0) {
-                cout << "Server output from " << serverIP << " VMnumber: " << VMnumber << "\n" << receivebuffer << endl;
+                // cout << "Server output from " << serverIP << " VMnumber: " << VMnumber << "\n" << receivebuffer << endl;
+                receivebuffer[readbytes] ='\0';
+                log << receivebuffer;
+                lastpacket = receivebuffer;
             } else if(readbytes == 0) {
-                cout << "Connection Closed By: " << serverIP << " VMnumber: " << VMnumber << "\n" << endl;
+                cout << "Connection Closed By: " << serverIP << " VMnumber: " << VMnumber << endl;
                 break;
             } else {
                 cout << "Fail to get server output from " << serverIP << " VMnumber: " << VMnumber << endl;
                 break;
             }
         }  
+
+        // Extract the last line from the last packet
+        if (!lastpacket.empty()) {
+            stringstream ss(lastpacket);
+            string line;
+            while (getline(ss, line)) {
+                lastline = line;
+            }
+            // Output the last line of the last packet
+            cout << lastline << endl;
+            //Refereence source: https://www.geeksforgeeks.org/substring-in-cpp/
+            //Reference source: https://www.geeksforgeeks.org/string-find-in-cpp/
+            string numberoflines = "";
+            size_t begin = 22;
+            size_t end = lastline.find(" ", begin);
+            numberoflines = lastline.substr(begin, end - begin);
+            //cout << numberoflines << endl;
+            totalLines += stoi(numberoflines);
+        } 
+
+        log.close();
     }
     close(clientSocket);
 }
@@ -64,21 +106,24 @@ int main(int argc, char* argv[]) {
     serverIPs.insert(make_pair(9, "172.22.156.158"));
     serverIPs.insert(make_pair(10, "172.22.158.158"));
 
-    std::stringstream command;
+    stringstream command;
     for (int i = 1; i < argc; i++) {
         command << argv[i] << " ";
     }
-    std::string commandstring = command.str();
+    string commandstring = command.str();
 
     std::vector<std::thread> threads(serverIPs.size());
     int i = 0;
-    for (const auto& [key, ip]: serverIPs){
-        threads[i] = std::thread(initilizeConnectionAndSendCommand, ip, key, commandstring);
+    //https://www.geeksforgeeks.org/how-to-create-a-dictionary-in-cpp/
+    for (const auto& pair: serverIPs){
+        threads[i] = thread(initilizeConnectionAndSendCommand, pair.second, pair.first, commandstring);
         i++;
     }
 
     for (auto& thread : threads) {
         thread.join();
     }
+
+    cout << "Total Matching Lines for all VM: " << totalLines << endl;
     return 0;
 }
