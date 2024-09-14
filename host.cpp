@@ -14,12 +14,13 @@ using namespace std;
 int main() {
     int serverSocket = socket(AF_INET, SOCK_STREAM, 0);
     if (serverSocket < 0) {
-        cout << "Error creating socket" << endl;
+        cout << "socket error" << endl;
+        close(serverSocket);
         return 1;
     }
     int opt = 1;
     if (setsockopt(serverSocket, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0) {
-        cerr << "Error setting socket options" << endl;
+        cout << "setsockopt error" << endl;
         close(serverSocket);
         return 1;
     }
@@ -28,47 +29,53 @@ int main() {
     serverAddress.sin_port = htons(8080);
     serverAddress.sin_addr.s_addr = INADDR_ANY;
     if (bind(serverSocket, (struct sockaddr*)&serverAddress, sizeof(serverAddress)) < 0) {
-        cout << "Error binding socket" << endl;
+        cout << "bind error" << endl;
         close(serverSocket);
         return 1;
     }
-    listen(serverSocket, 5);
-    cout << "Host listening on port 8080..." << endl;
-
+    if (listen(serverSocket, 5) < 0) {
+        cout << "listen error" << endl;
+        close(serverSocket);
+        return 1;
+    };
+    cout << "VM listening......" << endl;
     while (true) {
-        int clientSocket = accept(serverSocket, nullptr, nullptr);
+        int clientSocket = accept(serverSocket, NULL, NULL);
         if (clientSocket < 0) {
-            cerr << "Error accepting connection" << endl;
-            continue;
+            cout << "accept error" << endl;
+            break;
         }
-        cout << "Received Connection from Client" << endl;
+        cout << "received connection" << endl;
         char buffer[1024] = {0};
         int bytesRead = recv(clientSocket, buffer, sizeof(buffer), 0);
         if (bytesRead > 0) {
             buffer[bytesRead] = '\0';
             string command(buffer);
-            cout << "Received command from client: " << command << endl;
+            cout << "received command: " << command << endl;
             string fileName = "vm10.log";
             string fullCommand = command + " " + fileName;
+            // https://stackoverflow.com/questions/44610978/popen-writes-output-of-command-executed-to-cout
             shared_ptr<FILE> pipe(popen(fullCommand.c_str(), "r"), pclose);
             if (!pipe) {
-                cerr << "popen() failed" << endl;
+                cout << "popen error" << endl;
                 close(clientSocket);
-                continue;
+                break;
             }
             stringstream fullResult;
             char result[1024];
             int lineCount = 0;
-            while (fgets(result, sizeof(result), pipe.get()) != nullptr) {
+            while (fgets(result, sizeof(result), pipe.get()) != NULL) {
                 lineCount++;
-                fullResult << "File: " << result;
+                fullResult << result;
             }
-            fullResult << "Total matching lines: " << lineCount << " File name: " << fileName;
+            fullResult << "Total Matching Lines: " << lineCount << " File Name: " << fileName;
             send(clientSocket, fullResult.str().c_str(), fullResult.str().size(), 0);
         } else if (bytesRead == 0) {
-            cout << "Connection closed by client" << endl;
+            cout << "connection closed" << endl;
+            continue;
         } else {
-            cerr << "Error receiving message" << endl;
+            cout << "error receiving message" << endl;
+            break;
         }
         close(clientSocket);
     }
