@@ -9,6 +9,7 @@
 #include <thread>
 #include <map>
 #include <fstream>
+#include <sys/time.h>
 
 using namespace std;
 
@@ -18,7 +19,6 @@ int totalLines = 0;
 //reference resources: https://www.geeksforgeeks.org/socket-programming-in-cpp/
 
 void initilizeConnectionAndSendCommand(const string& serverIP, const int& VMnumber, const string& userCommand){
-
     int clientSocket = socket(AF_INET, SOCK_STREAM, 0);
 
     sockaddr_in serverAddress;
@@ -112,8 +112,16 @@ int main(int argc, char* argv[]) {
     }
     string commandstring = command.str();
 
-    std::vector<std::thread> threads(serverIPs.size());
+    vector<thread> threads(serverIPs.size());
     int i = 0;
+
+    //reference resource: https://blog.csdn.net/shomy_liu/article/details/45110949
+    struct timeval start;
+    struct timeval end;
+    double totaltimes = 0;
+
+    gettimeofday(&start, NULL);
+
     //https://www.geeksforgeeks.org/how-to-create-a-dictionary-in-cpp/
     for (const auto& pair: serverIPs){
         threads[i] = thread(initilizeConnectionAndSendCommand, pair.second, pair.first, commandstring);
@@ -124,6 +132,11 @@ int main(int argc, char* argv[]) {
         thread.join();
     }
 
+    gettimeofday(&end, NULL);
+    totaltimes = (end.tv_sec - start.tv_sec) * 1000;
+    totaltimes += (end.tv_usec - start.tv_usec) / 1000;
+
     cout << "Total Matching Lines for all VM: " << totalLines << endl;
+    cout << "Total Programming Running Time: " << totaltimes << "ms" << endl;
     return 0;
 }
