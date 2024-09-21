@@ -237,13 +237,13 @@ string constructGrep(int argc, char *argv[], bool &output_flag) {
             grepCommand += args[i]+" ";
         }
         grepCommand += "\"" + args[argc-1] + "\" ";
-        grepCommand += "../test_logs/*";
+        grepCommand += "../../test_logs/*";
     } else {
         for(int i=1;i<argc-1;i++){
             grepCommand += args[i]+" ";
         }
         grepCommand += "\"" + args[argc-1] + "\" ";
-        grepCommand += "../logs/*";
+        grepCommand += "../../logs/*";
     }
 
     return grepCommand;
@@ -252,27 +252,27 @@ string constructGrep(int argc, char *argv[], bool &output_flag) {
 
 int main(int argc, char *argv[]){
     vector<pair<string, string> > server_hostnames;
-    server_hostnames.push_back(make_pair("fa24-cs425-7301.cs.illinois.edu", PORT));
-    server_hostnames.push_back(make_pair("fa24-cs425-7302.cs.illinois.edu", PORT));
-    server_hostnames.push_back(make_pair("fa24-cs425-7303.cs.illinois.edu", PORT));
-    server_hostnames.push_back(make_pair("fa24-cs425-7304.cs.illinois.edu", PORT));
-    server_hostnames.push_back(make_pair("fa24-cs425-7305.cs.illinois.edu", PORT));
-    server_hostnames.push_back(make_pair("fa24-cs425-7306.cs.illinois.edu", PORT));
-    server_hostnames.push_back(make_pair("fa24-cs425-7307.cs.illinois.edu", PORT));
-    server_hostnames.push_back(make_pair("fa24-cs425-7308.cs.illinois.edu", PORT));
-    server_hostnames.push_back(make_pair("fa24-cs425-7309.cs.illinois.edu", PORT));
-    server_hostnames.push_back(make_pair("fa24-cs425-7310.cs.illinois.edu", PORT));
+    server_hostnames.push_back(make_pair("fa24-cs425-4701.cs.illinois.edu", PORT));
+    server_hostnames.push_back(make_pair("fa24-cs425-4702.cs.illinois.edu", PORT));
+    server_hostnames.push_back(make_pair("fa24-cs425-4703.cs.illinois.edu", PORT));
+    server_hostnames.push_back(make_pair("fa24-cs425-4704.cs.illinois.edu", PORT));
+    server_hostnames.push_back(make_pair("fa24-cs425-4705.cs.illinois.edu", PORT));
+    server_hostnames.push_back(make_pair("fa24-cs425-4706.cs.illinois.edu", PORT));
+    server_hostnames.push_back(make_pair("fa24-cs425-4707.cs.illinois.edu", PORT));
+    server_hostnames.push_back(make_pair("fa24-cs425-4708.cs.illinois.edu", PORT));
+    server_hostnames.push_back(make_pair("fa24-cs425-4709.cs.illinois.edu", PORT));
+    server_hostnames.push_back(make_pair("fa24-cs425-4710.cs.illinois.edu", PORT));
 
-    hostname_to_vmlog["fa24-cs425-7301.cs.illinois.edu"] = "vm1.log";
-    hostname_to_vmlog["fa24-cs425-7302.cs.illinois.edu"] = "vm2.log";
-    hostname_to_vmlog["fa24-cs425-7303.cs.illinois.edu"] = "vm3.log";
-    hostname_to_vmlog["fa24-cs425-7304.cs.illinois.edu"] = "vm4.log";
-    hostname_to_vmlog["fa24-cs425-7305.cs.illinois.edu"] = "vm5.log";
-    hostname_to_vmlog["fa24-cs425-7306.cs.illinois.edu"] = "vm6.log";
-    hostname_to_vmlog["fa24-cs425-7307.cs.illinois.edu"] = "vm7.log";
-    hostname_to_vmlog["fa24-cs425-7308.cs.illinois.edu"] = "vm8.log";
-    hostname_to_vmlog["fa24-cs425-7309.cs.illinois.edu"] = "vm9.log";
-    hostname_to_vmlog["fa24-cs425-7310.cs.illinois.edu"] = "vm10.log";
+    hostname_to_vmlog["fa24-cs425-4701.cs.illinois.edu"] = "vm1.log";
+    hostname_to_vmlog["fa24-cs425-4702.cs.illinois.edu"] = "vm2.log";
+    hostname_to_vmlog["fa24-cs425-4703.cs.illinois.edu"] = "vm3.log";
+    hostname_to_vmlog["fa24-cs425-4704.cs.illinois.edu"] = "vm4.log";
+    hostname_to_vmlog["fa24-cs425-4705.cs.illinois.edu"] = "vm5.log";
+    hostname_to_vmlog["fa24-cs425-4706.cs.illinois.edu"] = "vm6.log";
+    hostname_to_vmlog["fa24-cs425-4707.cs.illinois.edu"] = "vm7.log";
+    hostname_to_vmlog["fa24-cs425-4708.cs.illinois.edu"] = "vm8.log";
+    hostname_to_vmlog["fa24-cs425-4709.cs.illinois.edu"] = "vm9.log";
+    hostname_to_vmlog["fa24-cs425-4710.cs.illinois.edu"] = "vm10.log";
 
 
     ofstream output_file("grep_output.txt", ios::out | ios::binary);
