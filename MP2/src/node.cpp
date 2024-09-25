@@ -106,35 +106,58 @@ int Node::join() {
         cout << "Node: " << _node_id << " joined as introducer." << endl;
         return 0;
     } else {
-        // Send join request (PING) to Node 1 (the introducer)
-        string host = "fa24-cs425-4701.cs.illinois.edu";
-        send_ping(host);
-        // Wait for the ACK message from the introducer (Node 1)
-        std::unique_lock<std::mutex> lock(queue_mutex);
-        queue_cv.wait(lock, [] { return !message_queue.empty(); });
-        while (!message_queue.empty()) {
-            string received_message = message_queue.front();
-            message_queue.pop();
-            cout << "Node: " << _node_id << " Processing message: " << received_message << endl;
+        // If it's not Node 1, send join request (PING) to Node 1 (the introducer) in a loop
+        int max_retries = 5;  // Maximum number of retries before giving up (optional)
+        int retry_count = 0;
+        bool joined = false;
 
-            // Check if this is the ACK from the introducer
-            if (received_message.find("ACK1") != string::npos) {
-                cout << "Acknowledgment received from introducer." << endl;
+        while (retry_count < max_retries && !joined) {
+            // Send PING request to Node 1
+            string host = "fa24-cs425-4701.cs.illinois.edu";
+            send_ping(host);
+            cout << "Node: " << _node_id << " Sending PING to Node 1. Attempt " << retry_count + 1 << endl;
 
-                // Add Node 1 (introducer) to the live_nodes list
-                long time = get_current_timestamp();
-                string hostname = full_membership_list[1];
-                live_nodes.push_back(MembershipListEntry(1, time, hostname, "8080"));
-                // Add the current node (itself) to the live_nodes list
-                live_nodes.push_back(MembershipListEntry(_node_id, time, full_membership_list[_node_id], _port));
-                cout << "Node: " << _node_id << " successfully joined and added itself to the live nodes list." << endl;
-                return 0;
+            // Wait for the ACK message from the introducer (Node 1)
+            std::unique_lock<std::mutex> lock(queue_mutex);
+            if (queue_cv.wait_for(lock, std::chrono::seconds(1), [] { return !message_queue.empty(); })) {
+                while (!message_queue.empty()) {
+                    string received_message = message_queue.front();
+                    message_queue.pop();
+                    cout << "Node: " << _node_id << " Processing message: " << received_message << endl;
+
+                    // Check if this is the ACK from the introducer
+                    if (received_message.find("ACK1") != string::npos) {
+                        cout << "Acknowledgment received from introducer." << endl;
+
+                        // Add Node 1 (introducer) to the live_nodes list
+                        long time = get_current_timestamp();
+                        string hostname = full_membership_list[1];
+                        live_nodes.push_back(MembershipListEntry(1, time, hostname, "8080"));
+                        // Add the current node (itself) to the live_nodes list
+                        live_nodes.push_back(MembershipListEntry(_node_id, time, full_membership_list[_node_id], _port));
+                        cout << "Node: " << _node_id << " successfully joined and added itself to the live nodes list." << endl;
+
+                        // Mark as joined and exit the loop
+                        joined = true;
+                        return 0;
+                    }
+                }
+            } else {
+                // No ACK received, retry
+                cout << "Node: " << _node_id << " did not receive ACK from Node 1. Retrying..." << endl;
             }
+
+            retry_count++;
+            std::this_thread::sleep_for(std::chrono::seconds(1));  // Wait for 1 second before retrying
         }
-        // If no ACK was received from the introducer
-        cout << "Cannot join the membership list. No ACK from introducer." << endl;
-        return -1;
+
+        // If no ACK was received after max retries
+        if (!joined) {
+            cout << "Cannot join the membership list. No ACK from introducer after " << max_retries << " attempts." << endl;
+            return -1;
+        }
     }
+    return -1;
 }
 
 // int Node::ping_ack_loop() {
