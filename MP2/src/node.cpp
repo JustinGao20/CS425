@@ -284,20 +284,36 @@ void Node::enter_suspicion(int node_id) {
 }
 
 // Main CLI Loop to Accept Commands
+// Main CLI Loop to Accept Commands
 void Node::command_loop() {
     string command;
+    bool joined = false;
 
     while (true) {
         cout << "Enter command: ";
         getline(cin, command);
+
         if (command == "list_mem") {
             list_mem();
         } else if (command == "list_self") {
             list_self();
         } else if (command == "join") {
-            join();
+            if (!joined) {
+                if (join() == 0) {
+                    cout << "Successfully joined the group." << endl;
+                    joined = true;
+                    // Start the ping-ack loop in a separate thread after a successful join
+                    std::thread ping_ack_thread(&Node::ping_ack_loop, this);
+                    ping_ack_thread.detach();
+                } else {
+                    cout << "Failed to join the group." << endl;
+                }
+            } else {
+                cout << "Already joined the group." << endl;
+            }
         } else if (command == "leave") {
             leave();
+            joined = false;
         } else if (command == "enable_sus") {
             enable_sus();
         } else if (command == "disable_sus") {
