@@ -16,7 +16,6 @@ Node::Node(int node_id, int port) {
     start_time = std::chrono::system_clock::now();
 }
 
-// Main listen loop
 int Node::listen() {
     int sockfd;
     struct sockaddr_in server_addr;
@@ -40,8 +39,8 @@ int Node::listen() {
         close(sockfd);
         return -1;
     }
-    
-    // cout << "Node: " << _node_id << " listening on port " << PORT << "..." << endl;
+
+    cout << "Node: " << _node_id << " listening on port " << PORT << "..." << endl;
 
     while (true) {
         int n = recvfrom(sockfd, buffer, sizeof(buffer) - 1, 0, nullptr, nullptr);
@@ -50,13 +49,23 @@ int Node::listen() {
             return -1;
         }
         buffer[n] = '\0';
-        cout << "Node: " << _node_id << " Received data: " << buffer << endl;
-        //https://en.cppreference.com/w/cpp/thread/condition_variable
+        string received_message(buffer);
+        cout << "Node: " << _node_id << " Received data: " << received_message << endl;
+
+        // If it's a PING message, respond with an ACK
+        if (received_message.find("PIN") == 0) {
+            int sender_node_id = stoi(received_message.substr(3));
+
+            // Send back an ACK message
+            string ack_message = "ACK" + to_string(_node_id);
+            string sender_hostname = full_membership_list[sender_node_id];
+            send_ack(sender_hostname);
+            cout << "Node: " << _node_id << " Sent ACK to Node " << sender_node_id << " (" << sender_hostname << ")" << endl;
+        }
         {
             std::lock_guard<std::mutex> lock(queue_mutex);
-            message_queue.push(std::string(buffer));
+            message_queue.push(received_message);
         }
-        // Notify the join method or any other waiting threads
         queue_cv.notify_one();
     }
     close(sockfd);
@@ -164,7 +173,7 @@ int Node::ping_ack_loop() {
                     }
                     return found_ack;
                 });
-            }  // Mutex is released as soon as we exit this block
+            }
 
             if (ack_received) {
                 cout << "Node: " << _node_id << " Received ACK from Node " << node_id << endl;
@@ -353,11 +362,11 @@ int Node::send_ping(string hostname) {
 
 int Node::send_ack(string hostname) { 
     UDP_Sender UDP;
-    string message = "ACK" + to_string(_node_id); 
+    string message = "ACK" + to_string(_node_id);
     if (UDP.UDP_send(message, hostname, to_string(PORT)) < 0) {
         return -1;
     };
-    cout << "Sent ACK to host:" << hostname << endl;
+    cout << "Sent ACK to host: " << hostname << endl;
     return 0;
 }
 
