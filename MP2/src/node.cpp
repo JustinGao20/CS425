@@ -40,7 +40,7 @@ int Node::listen() {
         return -1;
     }
 
-    cout << "Node: " << _node_id << " listening on port " << PORT << "..." << endl;
+    // cout << "Node: " << _node_id << " listening on port " << PORT << "..." << endl;
 
     while (true) {
         int n = recvfrom(sockfd, buffer, sizeof(buffer) - 1, 0, nullptr, nullptr);
@@ -50,17 +50,31 @@ int Node::listen() {
         }
         buffer[n] = '\0';
         string received_message(buffer);
-        cout << "Node: " << _node_id << " Received data: " << received_message << endl;
-
+        // cout << "Node: " << _node_id << " Received data: " << received_message << endl;
         // If it's a PING message, respond with an ACK
         if (received_message.find("PIN") == 0) {
             int sender_node_id = stoi(received_message.substr(3));
-
-            // Send back an ACK message
             string ack_message = "ACK" + to_string(_node_id);
             string sender_hostname = full_membership_list[sender_node_id];
             send_ack(sender_hostname);
             cout << "Node: " << _node_id << " Sent ACK to Node " << sender_node_id << " (" << sender_hostname << ")" << endl;
+            continue;
+        }
+        // If it's a LEAVE message, remove the node from both live_nodes and suspected_nodes
+        else if (received_message.find("LEA") == 0) {
+            int leaving_node_id = stoi(received_message.substr(3));  // Extract the node ID from "LEA2"
+            {
+                std::lock_guard<std::mutex> lock(queue_mutex);
+                live_nodes.erase(
+                    std::remove_if(live_nodes.begin(), live_nodes.end(),
+                        [leaving_node_id](const MembershipListEntry& entry) {
+                            return entry.node_id == leaving_node_id;
+                        }),
+                    live_nodes.end()
+                );
+                suspected_nodes.erase(leaving_node_id);
+            }
+            continue;
         }
         {
             std::lock_guard<std::mutex> lock(queue_mutex);
@@ -71,6 +85,7 @@ int Node::listen() {
     close(sockfd);
     return 0;
 }
+
 
 // For a node to join the membership list
 // If it is 1, since 1 is introducer, then by default, it is in the membership list
