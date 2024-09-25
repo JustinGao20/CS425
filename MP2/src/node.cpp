@@ -415,9 +415,24 @@ long Node::get_current_timestamp() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(duration).count();
 }
 
-// Sample main function to launch the node and run commands
-int main() {
-    Node node(2, PORT);
+// main function to launch the node and run commands
+int main(int argc, char* argv[]) {
+    if (argc != 2) {
+        std::cerr << "Usage: ./node <node_id>" << std::endl;
+        return 1;
+    }
+
+    // Parse the node ID from the command-line argument
+    int node_id = std::atoi(argv[1]);
+    
+    if (node_id < 1 || node_id > 10) {
+        std::cerr << "Error: Node ID must be between 1 and 10." << std::endl;
+        return 1;
+    }
+
+    // Initialize the node with the provided node ID
+    Node node(node_id, PORT);
+
 
     // Start the listener thread
     std::thread listener_thread(&Node::listen, &node);
