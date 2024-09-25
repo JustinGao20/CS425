@@ -14,44 +14,81 @@
 #include <fstream>
 #include <sys/time.h>
 #include <unordered_map>
-#include "UDP_sender.h"
+#include <thread>
+#include <mutex>
+#include <queue>
+#include <condition_variable>
+#include <algorithm>
 
-using namespace std;
+#include "UDP_sender.h"
 
 // Structure to hold each membership entry
 struct MembershipListEntry {
     int node_id;          // Node's identifier
     long timestamp;       // Timestamp when the node was added or marked failed
-    string hostname;      // Node's hostname
-    string port;          // Node's port number
+    std::string hostname; // Node's hostname
+    std::string port;     // Node's port number
 
     // Constructor for MembershipListEntry
-    MembershipListEntry(int id, long time, const string& host, const string& p)
+    MembershipListEntry(int id, long time, const std::string& host, const std::string& p)
         : node_id(id), timestamp(time), hostname(host), port(p) {}
 };
 
 class Node {
 public:
-    // Constructor to initialize node with id and port
+    // Constructor to initialize the node with its ID and port
     Node(int node_id, int port);
 
     // Method to join the membership list
     int join();
 
-    // Main listen loop to receive messages
+    // Method to leave the group and notify other nodes
+    void leave();
+
+    // Main listen loop to receive messages (runs in a separate thread)
     int listen();
 
-private:
-    // Current node information
-    int _node_id;
-    string _port;
+    // Main ping-ack loop for periodic pinging and failure detection
+    int ping_ack_loop();
 
-    // Current node's membership list
-    vector<MembershipListEntry> live_nodes;
-    vector<MembershipListEntry> failed_nodes;
-    
-    // Full VM list (hostname lookup by node id)
-    unordered_map<int, string> full_membership_list = {
+    // List the current membership list
+    void list_mem();
+
+    // List the node's own ID
+    void list_self();
+
+    // Enable suspicion mechanism
+    void enable_sus();
+
+    // Disable suspicion mechanism
+    void disable_sus();
+
+    // Display the current status of the suspicion mechanism
+    void status_sus();
+
+    // List suspected nodes (optional command)
+    void list_sus();
+
+    // CLI loop to accept and process user commands
+    void command_loop();
+
+    // Helper method to handle entering suspicion state
+    void enter_suspicion(int node_id);
+
+private:
+    // Node information
+    int _node_id;                 // Node's ID
+    std::string _port;            // Node's port
+    std::chrono::time_point<std::chrono::system_clock> start_time;  // Start time of the node
+
+    // Membership list containing live nodes
+    std::vector<MembershipListEntry> live_nodes;
+
+    // Membership list containing failed nodes
+    std::vector<MembershipListEntry> failed_nodes;
+
+    // Full list of VMs (node IDs mapped to hostnames)
+    std::unordered_map<int, std::string> full_membership_list = {
         {1, "fa24-cs425-4701.cs.illinois.edu"},
         {2, "fa24-cs425-4702.cs.illinois.edu"},
         {3, "fa24-cs425-4703.cs.illinois.edu"},
@@ -64,7 +101,20 @@ private:
         {10, "fa24-cs425-4710.cs.illinois.edu"}
     };
 
-    // Get the current timestamp in microseconds
+    // Suspicion status and suspected nodes list
+    bool suspicion_enabled = false;
+    std::unordered_map<int, long> suspected_nodes;
+
+    // Communication helper methods
+    int send_ping(std::string hostname);
+    int send_ack(std::string hostname);
+    int send_leave(std::string hostname);
+
+    // Utility functions
+    bool is_ack_received(int node_id);
+    void add_node_to_live_nodes(int node_id, const std::string& hostname);
+    void mark_node_failed(int failed_node_id);
+    bool is_node_alive(int node_id);
     long get_current_timestamp();
 };
 

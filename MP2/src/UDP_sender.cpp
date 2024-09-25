@@ -12,12 +12,12 @@ UDP_Sender::UDP_Sender() {
     perror("Failed to create socket");
     exit(1);
   }
-  cout << "UDP sender initialized" << endl;
+  // cout << "UDP sender initialized" << endl;
 }
 
 UDP_Sender::~UDP_Sender() {
   close(sockfd);
-  cout << "UDP sender closed" << endl;
+  // cout << "UDP sender closed" << endl;
 }
 
 int UDP_Sender::UDP_send(const string &message, const string &hostname, const string &port) {

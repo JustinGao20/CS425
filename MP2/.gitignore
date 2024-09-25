@@ -5,3 +5,4 @@ error.log
 grep_output.txt
 server_output.log
 ../test_logs
+/MP2/src/node
