@@ -146,18 +146,25 @@ int Node::ping_ack_loop() {
                 continue;
             }
 
+            cout << "Waiting for ACK from Node " << node_id << endl;
+
             // Wait for the ACK or timeout (1 second timeout)
-            std::unique_lock<std::mutex> lock(queue_mutex);
-            bool ack_received = queue_cv.wait_for(lock, std::chrono::seconds(1), [node_id]() {
-                while (!message_queue.empty()) {
-                    string message = message_queue.front();
-                    message_queue.pop();
-                    if (message.find("ACK" + std::to_string(node_id)) != string::npos) {
-                        return true;  // ACK received
+            bool ack_received = false;
+            {
+                std::unique_lock<std::mutex> lock(queue_mutex);
+                ack_received = queue_cv.wait_for(lock, std::chrono::seconds(1), [node_id, this]() {
+                    bool found_ack = false;
+                    while (!message_queue.empty()) {
+                        string message = message_queue.front();
+                        message_queue.pop();
+                        if (message.find("ACK" + std::to_string(node_id)) != string::npos) {
+                            found_ack = true;  // ACK received
+                            break;
+                        }
                     }
-                }
-                return false;  // No ACK received
-            });
+                    return found_ack;
+                });
+            }  // Mutex is released as soon as we exit this block
 
             if (ack_received) {
                 cout << "Node: " << _node_id << " Received ACK from Node " << node_id << endl;
@@ -284,7 +291,6 @@ void Node::enter_suspicion(int node_id) {
 }
 
 // Main CLI Loop to Accept Commands
-// Main CLI Loop to Accept Commands
 void Node::command_loop() {
     string command;
     bool joined = false;
@@ -386,7 +392,8 @@ void Node::add_node_to_live_nodes(int node_id, const std::string& hostname) {
 
 void Node::mark_node_failed(int failed_node_id) {
     std::lock_guard<std::mutex> lock(queue_mutex);
-    // Remove from live_nodes
+
+    // Remove from live_nodes if present
     live_nodes.erase(
         std::remove_if(live_nodes.begin(), live_nodes.end(),
             [failed_node_id](const MembershipListEntry& entry) {
@@ -394,8 +401,11 @@ void Node::mark_node_failed(int failed_node_id) {
             }),
         live_nodes.end()
     );
+
     // Remove from suspected_nodes if it was in there
     suspected_nodes.erase(failed_node_id);
+
+    // Log the successful marking of failure
     cout << "Node: " << _node_id << " marking Node " << failed_node_id << " as failed and removing it from membership lists." << endl;
 }
 
