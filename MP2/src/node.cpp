@@ -50,12 +50,12 @@ int Node::listen() {
         }
         buffer[n] = '\0';
         string received_message(buffer);
-        // cout << "Node: " << _node_id << " Received data: " << received_message << endl;
+        cout << "Node: " << _node_id << " Received data: " << received_message << endl;
 
         // Check if the node has joined the group
         if (!is_node_alive(_node_id)) {
             // If the node has not joined, skip PING and LEAVE message processing
-            cout << "Node: " << _node_id << " has not joined. Ignoring incoming messages." << endl;
+            // cout << "Node: " << _node_id << " has not joined. Ignoring incoming messages." << endl;
             continue;
         }
 
@@ -194,13 +194,13 @@ int Node::ping_ack_loop() {
             }
 
             // Send PING message
-            cout << "Node: " << _node_id << " Sending PING to Node " << node_id << " (" << hostname << ")" << endl;
+            // cout << "Node: " << _node_id << " Sending PING to Node " << node_id << " (" << hostname << ")" << endl;
             if (send_ping(hostname) < 0) {
                 cerr << "Node: " << _node_id << " Failed to send PING to Node " << node_id << " (" << hostname << ")" << endl;
                 continue;
             }
 
-            cout << "Waiting for ACK from Node " << node_id << endl;
+            // cout << "Waiting for ACK from Node " << node_id << endl;
 
             // Wait for the ACK or timeout (1 second timeout)
             bool ack_received = false;
@@ -221,7 +221,7 @@ int Node::ping_ack_loop() {
             }
 
             if (ack_received) {
-                cout << "Node: " << _node_id << " Received ACK from Node " << node_id << endl;
+                // cout << "Node: " << _node_id << " Received ACK from Node " << node_id << endl;
                 // If the node was previously removed (i.e., failed), add it back to live_nodes
                 if (!is_node_alive(node_id)) {
                     cout << "Node: " << node_id << " rejoined, adding it to live_nodes." << endl;
@@ -229,10 +229,10 @@ int Node::ping_ack_loop() {
                 }
             } else {
                 // No ACK received, enter suspicion if enabled
-                cout << "Node: " << _node_id << " No ACK received from Node " << node_id << " within timeout." << endl;
+                // cout << "Node: " << _node_id << " No ACK received from Node " << node_id << " within timeout." << endl;
 
                 if (suspicion_enabled) {
-                    cout << "Suspicion enabled. Marking Node " << node_id << " as suspected." << endl;
+                    // cout << "Suspicion enabled. Marking Node " << node_id << " as suspected." << endl;
                     enter_suspicion(node_id);
 
                     // Wait another round to confirm failure
@@ -240,12 +240,12 @@ int Node::ping_ack_loop() {
 
                     // Check again if the node responded after suspicion (check for ACK again)
                     if (!is_ack_received(node_id)) {
-                        cout << "Node " << node_id << " confirmed as failed after suspicion." << endl;
+                        // cout << "Node " << node_id << " confirmed as failed after suspicion." << endl;
                         mark_node_failed(node_id);
                     }
                 } else {
                     // If suspicion is disabled, directly mark the node as failed
-                    cout << "Marking Node " << node_id << " as failed." << endl;
+                    // cout << "Marking Node " << node_id << " as failed." << endl;
                     mark_node_failed(node_id);
                 }
             }
