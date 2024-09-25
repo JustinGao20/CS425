@@ -51,6 +51,14 @@ int Node::listen() {
         buffer[n] = '\0';
         string received_message(buffer);
         // cout << "Node: " << _node_id << " Received data: " << received_message << endl;
+
+        // Check if the node has joined the group
+        if (!is_node_alive(_node_id)) {
+            // If the node has not joined, skip PING and LEAVE message processing
+            cout << "Node: " << _node_id << " has not joined. Ignoring incoming messages." << endl;
+            continue;
+        }
+
         // If it's a PING message, respond with an ACK
         if (received_message.find("PIN") == 0) {
             int sender_node_id = stoi(received_message.substr(3));
@@ -85,7 +93,6 @@ int Node::listen() {
     close(sockfd);
     return 0;
 }
-
 
 // For a node to join the membership list
 // If it is 1, since 1 is introducer, then by default, it is in the membership list
@@ -154,13 +161,13 @@ int Node::join() {
 
 int Node::ping_ack_loop() {
     while (true) {
-        // Ping all nodes in the membership list (except self)
+        // Ping all nodes in the membership list
         for (const auto& member : full_membership_list) {
             int node_id = member.first;
             const std::string& hostname = member.second;
 
             if (node_id == _node_id) {
-                continue;  // Skip self
+                continue;
             }
 
             // Send PING message
@@ -456,17 +463,12 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // Parse the node ID from the command-line argument
     int node_id = std::atoi(argv[1]);
-    
     if (node_id < 1 || node_id > 10) {
         std::cerr << "Error: Node ID must be between 1 and 10." << std::endl;
         return 1;
     }
-
-    // Initialize the node with the provided node ID
     Node node(node_id, PORT);
-
 
     // Start the listener thread
     std::thread listener_thread(&Node::listen, &node);
@@ -474,6 +476,6 @@ int main(int argc, char* argv[]) {
 
     // Start command loop to accept user commands
     node.command_loop();
-    
+
     return 0;
 }
