@@ -470,16 +470,16 @@ long Node::get_current_timestamp() {
 int main(int argc, char* argv[]) {
     if (argc != 2) {
         std::cerr << "Usage: ./node <node_id>" << std::endl;
-        return 1;
+        return -1;
     }
 
     int node_id = std::atoi(argv[1]);
     if (node_id < 1 || node_id > 10) {
         std::cerr << "Error: Node ID must be between 1 and 10." << std::endl;
-        return 1;
+        return -1;
     }
 
-    log_file.open("node_" + std::to_string(node_id) + ".log", std::ios::app);
+    log_file.open("node_" + std::to_string(node_id) + ".log", std::ios::trunc);
     if (!log_file.is_open()) {
         std::cerr << "Error: Unable to open log file." << std::endl;
         return 1;

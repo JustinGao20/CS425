@@ -45,3 +45,615 @@ Sent PING to host:fa24-cs425-4701.cs.illinois.edu
 Sent PING to host:fa24-cs425-4701.cs.illinois.edu
 Sent PING to host:fa24-cs425-4701.cs.illinois.edu
 Cannot join the membership list. No ACK from introducer.
+Node: 2 listening on port 8080...
+Sent PING to host:fa24-cs425-4701.cs.illinois.edu
+Node: 2 Received data: ACK1
+Node: 2 Processing message: ACK1
+Acknowledgment received from introducer.
+Node: 2 successfully joined and added itself to the live nodes list.
+Node: 2 Sending PING to Node 10 (fa24-cs425-4710.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4710.cs.illinois.edu
+Waiting for ACK from Node 10
+Node: 2 No ACK received from Node 10 within timeout.
+Marking Node 10 as failed.
+Node: 2 marking Node 10 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 9 (fa24-cs425-4709.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4709.cs.illinois.edu
+Waiting for ACK from Node 9
+Node: 2 No ACK received from Node 9 within timeout.
+Marking Node 9 as failed.
+Node: 2 marking Node 9 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 8 (fa24-cs425-4708.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4708.cs.illinois.edu
+Waiting for ACK from Node 8
+Node: 2 No ACK received from Node 8 within timeout.
+Marking Node 8 as failed.
+Node: 2 marking Node 8 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 7 (fa24-cs425-4707.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4707.cs.illinois.edu
+Waiting for ACK from Node 7
+Node: 2 No ACK received from Node 7 within timeout.
+Marking Node 7 as failed.
+Node: 2 marking Node 7 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 6 (fa24-cs425-4706.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4706.cs.illinois.edu
+Waiting for ACK from Node 6
+Node: 2 Received data: PIN1
+Sent ACK to host: fa24-cs425-4701.cs.illinois.edu
+Node: 2 Sent ACK to Node 1 (fa24-cs425-4701.cs.illinois.edu)
+Node: 2 No ACK received from Node 6 within timeout.
+Marking Node 6 as failed.
+Node: 2 marking Node 6 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 5 (fa24-cs425-4705.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4705.cs.illinois.edu
+Waiting for ACK from Node 5
+Node: 2 No ACK received from Node 5 within timeout.
+Marking Node 5 as failed.
+Node: 2 marking Node 5 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 4 (fa24-cs425-4704.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4704.cs.illinois.edu
+Waiting for ACK from Node 4
+Node: 2 No ACK received from Node 4 within timeout.
+Marking Node 4 as failed.
+Node: 2 marking Node 4 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 3 (fa24-cs425-4703.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4703.cs.illinois.edu
+Waiting for ACK from Node 3
+Node: 2 No ACK received from Node 3 within timeout.
+Marking Node 3 as failed.
+Node: 2 marking Node 3 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 1 (fa24-cs425-4701.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4701.cs.illinois.edu
+Waiting for ACK from Node 1
+Node: 2 Received data: ACK1
+Node: 2 Received ACK from Node 1
+Node: 2 Sending PING to Node 10 (fa24-cs425-4710.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4710.cs.illinois.edu
+Waiting for ACK from Node 10
+Node: 2 No ACK received from Node 10 within timeout.
+Marking Node 10 as failed.
+Node: 2 marking Node 10 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 9 (fa24-cs425-4709.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4709.cs.illinois.edu
+Waiting for ACK from Node 9
+Node: 2 No ACK received from Node 9 within timeout.
+Marking Node 9 as failed.
+Node: 2 marking Node 9 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 8 (fa24-cs425-4708.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4708.cs.illinois.edu
+Waiting for ACK from Node 8
+Node: 2 No ACK received from Node 8 within timeout.
+Marking Node 8 as failed.
+Node: 2 marking Node 8 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 7 (fa24-cs425-4707.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4707.cs.illinois.edu
+Waiting for ACK from Node 7
+Node: 2 No ACK received from Node 7 within timeout.
+Marking Node 7 as failed.
+Node: 2 marking Node 7 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 6 (fa24-cs425-4706.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4706.cs.illinois.edu
+Waiting for ACK from Node 6
+Node: 2 Received data: PIN1
+Sent ACK to host: fa24-cs425-4701.cs.illinois.edu
+Node: 2 Sent ACK to Node 1 (fa24-cs425-4701.cs.illinois.edu)
+Node: 2 No ACK received from Node 6 within timeout.
+Marking Node 6 as failed.
+Node: 2 marking Node 6 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 5 (fa24-cs425-4705.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4705.cs.illinois.edu
+Waiting for ACK from Node 5
+Node: 2 No ACK received from Node 5 within timeout.
+Marking Node 5 as failed.
+Node: 2 marking Node 5 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 4 (fa24-cs425-4704.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4704.cs.illinois.edu
+Waiting for ACK from Node 4
+Node: 2 No ACK received from Node 4 within timeout.
+Marking Node 4 as failed.
+Node: 2 marking Node 4 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 3 (fa24-cs425-4703.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4703.cs.illinois.edu
+Waiting for ACK from Node 3
+Node: 2 No ACK received from Node 3 within timeout.
+Marking Node 3 as failed.
+Node: 2 marking Node 3 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 1 (fa24-cs425-4701.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4701.cs.illinois.edu
+Waiting for ACK from Node 1
+Node: 2 Received data: ACK1
+Node: 2 Received ACK from Node 1
+Node: 2 Sending PING to Node 10 (fa24-cs425-4710.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4710.cs.illinois.edu
+Waiting for ACK from Node 10
+Node: 2 No ACK received from Node 10 within timeout.
+Marking Node 10 as failed.
+Node: 2 marking Node 10 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 9 (fa24-cs425-4709.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4709.cs.illinois.edu
+Waiting for ACK from Node 9
+Node: 2 No ACK received from Node 9 within timeout.
+Marking Node 9 as failed.
+Node: 2 marking Node 9 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 8 (fa24-cs425-4708.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4708.cs.illinois.edu
+Waiting for ACK from Node 8
+Node: 2 No ACK received from Node 8 within timeout.
+Marking Node 8 as failed.
+Node: 2 marking Node 8 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 7 (fa24-cs425-4707.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4707.cs.illinois.edu
+Waiting for ACK from Node 7
+Node: 2 No ACK received from Node 7 within timeout.
+Marking Node 7 as failed.
+Node: 2 marking Node 7 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 6 (fa24-cs425-4706.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4706.cs.illinois.edu
+Waiting for ACK from Node 6
+Node: 2 Received data: PIN1
+Sent ACK to host: fa24-cs425-4701.cs.illinois.edu
+Node: 2 Sent ACK to Node 1 (fa24-cs425-4701.cs.illinois.edu)
+Node: 2 No ACK received from Node 6 within timeout.
+Marking Node 6 as failed.
+Node: 2 marking Node 6 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 5 (fa24-cs425-4705.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4705.cs.illinois.edu
+Waiting for ACK from Node 5
+Node: 2 No ACK received from Node 5 within timeout.
+Marking Node 5 as failed.
+Node: 2 marking Node 5 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 4 (fa24-cs425-4704.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4704.cs.illinois.edu
+Waiting for ACK from Node 4
+Node: 2 No ACK received from Node 4 within timeout.
+Marking Node 4 as failed.
+Node: 2 marking Node 4 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 3 (fa24-cs425-4703.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4703.cs.illinois.edu
+Waiting for ACK from Node 3
+Node: 2 No ACK received from Node 3 within timeout.
+Marking Node 3 as failed.
+Node: 2 marking Node 3 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 1 (fa24-cs425-4701.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4701.cs.illinois.edu
+Waiting for ACK from Node 1
+Node: 2 Received data: ACK1
+Node: 2 Received ACK from Node 1
+Node: 2 Sending PING to Node 10 (fa24-cs425-4710.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4710.cs.illinois.edu
+Waiting for ACK from Node 10
+Node: 2 No ACK received from Node 10 within timeout.
+Marking Node 10 as failed.
+Node: 2 marking Node 10 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 9 (fa24-cs425-4709.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4709.cs.illinois.edu
+Waiting for ACK from Node 9
+Node: 2 No ACK received from Node 9 within timeout.
+Marking Node 9 as failed.
+Node: 2 marking Node 9 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 8 (fa24-cs425-4708.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4708.cs.illinois.edu
+Waiting for ACK from Node 8
+Node: 2 No ACK received from Node 8 within timeout.
+Marking Node 8 as failed.
+Node: 2 marking Node 8 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 7 (fa24-cs425-4707.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4707.cs.illinois.edu
+Waiting for ACK from Node 7
+Node: 2 No ACK received from Node 7 within timeout.
+Marking Node 7 as failed.
+Node: 2 marking Node 7 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 6 (fa24-cs425-4706.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4706.cs.illinois.edu
+Waiting for ACK from Node 6
+Node: 2 Received data: PIN1
+Sent ACK to host: fa24-cs425-4701.cs.illinois.edu
+Node: 2 Sent ACK to Node 1 (fa24-cs425-4701.cs.illinois.edu)
+Node: 2 No ACK received from Node 6 within timeout.
+Marking Node 6 as failed.
+Node: 2 marking Node 6 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 5 (fa24-cs425-4705.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4705.cs.illinois.edu
+Waiting for ACK from Node 5
+Sent LEAVE to host:fa24-cs425-4710.cs.illinois.edu
+Sent LEAVE to host:fa24-cs425-4709.cs.illinois.edu
+Sent LEAVE to host:fa24-cs425-4708.cs.illinois.edu
+Sent LEAVE to host:fa24-cs425-4707.cs.illinois.edu
+Sent LEAVE to host:fa24-cs425-4706.cs.illinois.edu
+Sent LEAVE to host:fa24-cs425-4705.cs.illinois.edu
+Sent LEAVE to host:fa24-cs425-4704.cs.illinois.edu
+Sent LEAVE to host:fa24-cs425-4703.cs.illinois.edu
+Sent LEAVE to host:fa24-cs425-4701.cs.illinois.edu
+Node: 2 No ACK received from Node 5 within timeout.
+Marking Node 5 as failed.
+Node: 2 marking Node 5 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 4 (fa24-cs425-4704.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4704.cs.illinois.edu
+Waiting for ACK from Node 4
+Node: 2 No ACK received from Node 4 within timeout.
+Marking Node 4 as failed.
+Node: 2 marking Node 4 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 3 (fa24-cs425-4703.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4703.cs.illinois.edu
+Waiting for ACK from Node 3
+Node: 2 No ACK received from Node 3 within timeout.
+Marking Node 3 as failed.
+Node: 2 marking Node 3 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 1 (fa24-cs425-4701.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4701.cs.illinois.edu
+Waiting for ACK from Node 1
+Node: 2 Received data: ACK1
+Node: 2 Received ACK from Node 1
+Node: 2 Sending PING to Node 10 (fa24-cs425-4710.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4710.cs.illinois.edu
+Waiting for ACK from Node 10
+Node: 2 No ACK received from Node 10 within timeout.
+Marking Node 10 as failed.
+Node: 2 marking Node 10 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 9 (fa24-cs425-4709.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4709.cs.illinois.edu
+Waiting for ACK from Node 9
+Node: 2 No ACK received from Node 9 within timeout.
+Marking Node 9 as failed.
+Node: 2 marking Node 9 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 8 (fa24-cs425-4708.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4708.cs.illinois.edu
+Waiting for ACK from Node 8
+Node: 2 No ACK received from Node 8 within timeout.
+Marking Node 8 as failed.
+Node: 2 marking Node 8 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 7 (fa24-cs425-4707.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4707.cs.illinois.edu
+Waiting for ACK from Node 7
+Node: 2 No ACK received from Node 7 within timeout.
+Marking Node 7 as failed.
+Node: 2 marking Node 7 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 6 (fa24-cs425-4706.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4706.cs.illinois.edu
+Waiting for ACK from Node 6
+Node: 2 Received data: PIN1
+Node: 2 No ACK received from Node 6 within timeout.
+Marking Node 6 as failed.
+Node: 2 marking Node 6 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 5 (fa24-cs425-4705.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4705.cs.illinois.edu
+Waiting for ACK from Node 5
+Node: 2 No ACK received from Node 5 within timeout.
+Marking Node 5 as failed.
+Node: 2 marking Node 5 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 4 (fa24-cs425-4704.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4704.cs.illinois.edu
+Waiting for ACK from Node 4
+Node: 2 No ACK received from Node 4 within timeout.
+Marking Node 4 as failed.
+Node: 2 marking Node 4 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 3 (fa24-cs425-4703.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4703.cs.illinois.edu
+Waiting for ACK from Node 3
+Node: 2 No ACK received from Node 3 within timeout.
+Marking Node 3 as failed.
+Node: 2 marking Node 3 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 1 (fa24-cs425-4701.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4701.cs.illinois.edu
+Waiting for ACK from Node 1
+Node: 2 No ACK received from Node 1 within timeout.
+Marking Node 1 as failed.
+Node: 2 marking Node 1 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 10 (fa24-cs425-4710.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4710.cs.illinois.edu
+Waiting for ACK from Node 10
+Node: 2 No ACK received from Node 10 within timeout.
+Marking Node 10 as failed.
+Node: 2 marking Node 10 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 9 (fa24-cs425-4709.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4709.cs.illinois.edu
+Waiting for ACK from Node 9
+Node: 2 No ACK received from Node 9 within timeout.
+Marking Node 9 as failed.
+Node: 2 marking Node 9 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 8 (fa24-cs425-4708.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4708.cs.illinois.edu
+Waiting for ACK from Node 8
+Node: 2 No ACK received from Node 8 within timeout.
+Marking Node 8 as failed.
+Node: 2 marking Node 8 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 7 (fa24-cs425-4707.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4707.cs.illinois.edu
+Waiting for ACK from Node 7
+Node: 2 No ACK received from Node 7 within timeout.
+Marking Node 7 as failed.
+Node: 2 marking Node 7 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 6 (fa24-cs425-4706.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4706.cs.illinois.edu
+Waiting for ACK from Node 6
+Node: 2 No ACK received from Node 6 within timeout.
+Marking Node 6 as failed.
+Node: 2 marking Node 6 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 5 (fa24-cs425-4705.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4705.cs.illinois.edu
+Waiting for ACK from Node 5
+Node: 2 No ACK received from Node 5 within timeout.
+Marking Node 5 as failed.
+Node: 2 marking Node 5 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 4 (fa24-cs425-4704.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4704.cs.illinois.edu
+Waiting for ACK from Node 4
+Node: 2 No ACK received from Node 4 within timeout.
+Marking Node 4 as failed.
+Node: 2 marking Node 4 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 3 (fa24-cs425-4703.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4703.cs.illinois.edu
+Waiting for ACK from Node 3
+Node: 2 No ACK received from Node 3 within timeout.
+Marking Node 3 as failed.
+Node: 2 marking Node 3 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 1 (fa24-cs425-4701.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4701.cs.illinois.edu
+Waiting for ACK from Node 1
+Node: 2 No ACK received from Node 1 within timeout.
+Marking Node 1 as failed.
+Node: 2 marking Node 1 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 10 (fa24-cs425-4710.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4710.cs.illinois.edu
+Waiting for ACK from Node 10
+Node: 2 No ACK received from Node 10 within timeout.
+Marking Node 10 as failed.
+Node: 2 marking Node 10 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 9 (fa24-cs425-4709.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4709.cs.illinois.edu
+Waiting for ACK from Node 9
+Node: 2 No ACK received from Node 9 within timeout.
+Marking Node 9 as failed.
+Node: 2 marking Node 9 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 8 (fa24-cs425-4708.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4708.cs.illinois.edu
+Waiting for ACK from Node 8
+Node: 2 No ACK received from Node 8 within timeout.
+Marking Node 8 as failed.
+Node: 2 marking Node 8 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 7 (fa24-cs425-4707.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4707.cs.illinois.edu
+Waiting for ACK from Node 7
+Node: 2 No ACK received from Node 7 within timeout.
+Marking Node 7 as failed.
+Node: 2 marking Node 7 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 6 (fa24-cs425-4706.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4706.cs.illinois.edu
+Waiting for ACK from Node 6
+Node: 2 No ACK received from Node 6 within timeout.
+Marking Node 6 as failed.
+Node: 2 marking Node 6 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 5 (fa24-cs425-4705.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4705.cs.illinois.edu
+Waiting for ACK from Node 5
+Node: 2 No ACK received from Node 5 within timeout.
+Marking Node 5 as failed.
+Node: 2 marking Node 5 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 4 (fa24-cs425-4704.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4704.cs.illinois.edu
+Waiting for ACK from Node 4
+Node: 2 No ACK received from Node 4 within timeout.
+Marking Node 4 as failed.
+Node: 2 marking Node 4 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 3 (fa24-cs425-4703.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4703.cs.illinois.edu
+Waiting for ACK from Node 3
+Node: 2 No ACK received from Node 3 within timeout.
+Marking Node 3 as failed.
+Node: 2 marking Node 3 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 1 (fa24-cs425-4701.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4701.cs.illinois.edu
+Waiting for ACK from Node 1
+Node: 2 No ACK received from Node 1 within timeout.
+Marking Node 1 as failed.
+Node: 2 marking Node 1 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 10 (fa24-cs425-4710.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4710.cs.illinois.edu
+Waiting for ACK from Node 10
+Node: 2 No ACK received from Node 10 within timeout.
+Marking Node 10 as failed.
+Node: 2 marking Node 10 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 9 (fa24-cs425-4709.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4709.cs.illinois.edu
+Waiting for ACK from Node 9
+Node: 2 No ACK received from Node 9 within timeout.
+Marking Node 9 as failed.
+Node: 2 marking Node 9 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 8 (fa24-cs425-4708.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4708.cs.illinois.edu
+Waiting for ACK from Node 8
+Node: 2 No ACK received from Node 8 within timeout.
+Marking Node 8 as failed.
+Node: 2 marking Node 8 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 7 (fa24-cs425-4707.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4707.cs.illinois.edu
+Waiting for ACK from Node 7
+Node: 2 No ACK received from Node 7 within timeout.
+Marking Node 7 as failed.
+Node: 2 marking Node 7 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 6 (fa24-cs425-4706.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4706.cs.illinois.edu
+Waiting for ACK from Node 6
+Node: 2 No ACK received from Node 6 within timeout.
+Marking Node 6 as failed.
+Node: 2 marking Node 6 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 5 (fa24-cs425-4705.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4705.cs.illinois.edu
+Waiting for ACK from Node 5
+Node: 2 No ACK received from Node 5 within timeout.
+Marking Node 5 as failed.
+Node: 2 marking Node 5 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 4 (fa24-cs425-4704.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4704.cs.illinois.edu
+Waiting for ACK from Node 4
+Node: 2 No ACK received from Node 4 within timeout.
+Marking Node 4 as failed.
+Node: 2 marking Node 4 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 3 (fa24-cs425-4703.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4703.cs.illinois.edu
+Waiting for ACK from Node 3
+Sent PING to host:fa24-cs425-4701.cs.illinois.edu
+Node: 2 Received data: ACK1
+Node: 2 No ACK received from Node 3 within timeout.
+Marking Node 3 as failed.
+Node: 2 marking Node 3 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 1 (fa24-cs425-4701.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4701.cs.illinois.edu
+Waiting for ACK from Node 1
+Node: 2 Received data: ACK1
+Node: 2 Processing message: ACK1
+Acknowledgment received from introducer.
+Node: 2 successfully joined and added itself to the live nodes list.
+Node: 2 Sending PING to Node 10 (fa24-cs425-4710.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4710.cs.illinois.edu
+Waiting for ACK from Node 10
+Node: 2 No ACK received from Node 1 within timeout.
+Marking Node 1 as failed.
+Node: 2 marking Node 1 as failed and removing it from membership lists.
+Node: 2 No ACK received from Node 10 within timeout.
+Marking Node 10 as failed.
+Node: 2 marking Node 10 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 9 (fa24-cs425-4709.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4709.cs.illinois.edu
+Waiting for ACK from Node 9
+Node: 2 Sending PING to Node 10 (fa24-cs425-4710.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4710.cs.illinois.edu
+Waiting for ACK from Node 10
+Node: 2 No ACK received from Node 9 within timeout.
+Marking Node 9 as failed.
+Node: 2 marking Node 9 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 8 (fa24-cs425-4708.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4708.cs.illinois.edu
+Waiting for ACK from Node 8
+Node: 2 No ACK received from Node 10 within timeout.
+Marking Node 10 as failed.
+Node: 2 marking Node 10 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 9 (fa24-cs425-4709.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4709.cs.illinois.edu
+Waiting for ACK from Node 9
+Node: 2 No ACK received from Node 8 within timeout.
+Marking Node 8 as failed.
+Node: 2 marking Node 8 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 7 (fa24-cs425-4707.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4707.cs.illinois.edu
+Waiting for ACK from Node 7
+Node: 2 No ACK received from Node 9 within timeout.
+Marking Node 9 as failed.
+Node: 2 marking Node 9 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 8 (fa24-cs425-4708.cs.illinois.edu)
+Node: 2 No ACK received from Node 7 within timeout.
+Marking Node 7 as failed.
+Node: 2 marking Node 7 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 6 (fa24-cs425-4706.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4706.cs.illinois.edu
+Waiting for ACK from Node 6
+Sent PING to host:fa24-cs425-4708.cs.illinois.edu
+Waiting for ACK from Node 8
+Node: 2 No ACK received from Node 6 within timeout.
+Marking Node 6 as failed.
+Node: 2 marking Node 6 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 5 (fa24-cs425-4705.cs.illinois.edu)
+Node: 2 No ACK received from Node 8 within timeout.
+Marking Node 8 as failed.
+Node: 2 marking Node 8 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 7 (fa24-cs425-4707.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4705.cs.illinois.edu
+Waiting for ACK from Node 5
+Sent PING to host:fa24-cs425-4707.cs.illinois.edu
+Waiting for ACK from Node 7
+Node: 2 Received data: PIN1
+Sent ACK to host: fa24-cs425-4701.cs.illinois.edu
+Node: 2 Sent ACK to Node 1 (fa24-cs425-4701.cs.illinois.edu)
+Node: 2 No ACK received from Node 5 within timeout.
+Marking Node 5 as failed.
+Node: 2 marking Node 5 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 4 (fa24-cs425-4704.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4704.cs.illinois.edu
+Waiting for ACK from Node 4
+Node: 2 No ACK received from Node 7 within timeout.
+Marking Node 7 as failed.
+Node: 2 marking Node 7 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 6 (fa24-cs425-4706.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4706.cs.illinois.edu
+Waiting for ACK from Node 6
+Node: 2 No ACK received from Node 4 within timeout.
+Marking Node 4 as failed.
+Node: 2 marking Node 4 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 3 (fa24-cs425-4703.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4703.cs.illinois.edu
+Waiting for ACK from Node 3
+Node: 2 No ACK received from Node 6 within timeout.
+Marking Node 6 as failed.
+Node: 2 marking Node 6 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 5 (fa24-cs425-4705.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4705.cs.illinois.edu
+Waiting for ACK from Node 5
+Node: 2 No ACK received from Node 3 within timeout.
+Marking Node 3 as failed.
+Node: 2 marking Node 3 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 1 (fa24-cs425-4701.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4701.cs.illinois.edu
+Waiting for ACK from Node 1
+Node: 2 No ACK received from Node 5 within timeout.
+Marking Node 5 as failed.
+Node: 2 marking Node 5 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 4 (fa24-cs425-4704.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4704.cs.illinois.edu
+Waiting for ACK from Node 4
+Node: 2 Received data: ACK1
+Node: 2 No ACK received from Node 1 within timeout.
+Marking Node 1 as failed.
+Node: 2 marking Node 1 as failed and removing it from membership lists.
+Node: 2 No ACK received from Node 4 within timeout.
+Marking Node 4 as failed.
+Node: 2 marking Node 4 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 3 (fa24-cs425-4703.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4703.cs.illinois.edu
+Waiting for ACK from Node 3
+Node: 2 Sending PING to Node 10 (fa24-cs425-4710.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4710.cs.illinois.edu
+Waiting for ACK from Node 10
+Node: 2 No ACK received from Node 3 within timeout.
+Marking Node 3 as failed.
+Node: 2 marking Node 3 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 1 (fa24-cs425-4701.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4701.cs.illinois.edu
+Waiting for ACK from Node 1
+Node: 2 Received data: ACK1
+Node: 2 Received ACK from Node 1
+Node: 1 rejoined, adding it to live_nodes.
+Node 1 added to live_nodes.
+Node: 2 No ACK received from Node 10 within timeout.
+Marking Node 10 as failed.
+Node: 2 marking Node 10 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 9 (fa24-cs425-4709.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4709.cs.illinois.edu
+Waiting for ACK from Node 9
+Node: 2 Sending PING to Node 10 (fa24-cs425-4710.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4710.cs.illinois.edu
+Waiting for ACK from Node 10
+Node: 2 No ACK received from Node 9 within timeout.
+Marking Node 9 as failed.
+Node: 2 marking Node 9 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 8 (fa24-cs425-4708.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4708.cs.illinois.edu
+Waiting for ACK from Node 8
+Node: 2 No ACK received from Node 10 within timeout.
+Marking Node 10 as failed.
+Node: 2 marking Node 10 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 9 (fa24-cs425-4709.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4709.cs.illinois.edu
+Waiting for ACK from Node 9
+Node: 2 No ACK received from Node 8 within timeout.
+Marking Node 8 as failed.
+Node: 2 marking Node 8 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 7 (fa24-cs425-4707.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4707.cs.illinois.edu
+Waiting for ACK from Node 7
+Node: 2 No ACK received from Node 9 within timeout.
+Marking Node 9 as failed.
+Node: 2 marking Node 9 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 8 (fa24-cs425-4708.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4708.cs.illinois.edu
+Waiting for ACK from Node 8
+Node: 2 listening on port 8080...
