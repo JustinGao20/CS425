@@ -479,7 +479,7 @@ int main(int argc, char* argv[]) {
         return -1;
     }
 
-    log_file.open("node_" + std::to_string(node_id) + ".log", std::ios::trunc);
+    log_file.open("node" + std::to_string(node_id) + ".log", std::ios::trunc);
     if (!log_file.is_open()) {
         std::cerr << "Error: Unable to open log file." << std::endl;
         return 1;
