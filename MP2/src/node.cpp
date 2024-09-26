@@ -391,7 +391,7 @@ int Node::send_ping(string hostname) {
     if (UDP.UDP_send(message, hostname, to_string(PORT)) < 0) {
         return -1;
     };
-    cout << "Sent PING to host:" << hostname << endl;
+    // cout << "Sent PING to host:" << hostname << endl;
     return 0;
 }
 
@@ -401,7 +401,7 @@ int Node::send_ack(string hostname) {
     if (UDP.UDP_send(message, hostname, to_string(PORT)) < 0) {
         return -1;
     };
-    cout << "Sent ACK to host: " << hostname << endl;
+    // cout << "Sent ACK to host: " << hostname << endl;
     return 0;
 }
 
@@ -411,7 +411,7 @@ int Node::send_leave(string hostname) {
     if (UDP.UDP_send(message, hostname, to_string(PORT)) < 0) {
         return -1;
     };
-    cout << "Sent LEAVE to host:" << hostname << endl;
+    // cout << "Sent LEAVE to host:" << hostname << endl;
     return 0;
 }
 
