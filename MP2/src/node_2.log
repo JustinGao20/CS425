@@ -1,0 +1,47 @@
+Enter command: Node: 2 listening on port 8080...
+Node: 2 Received data: PIN1
+Node: 2 Received data: PIN1
+Node: 2 Received data: PIN1
+Node: 2 Received data: PIN1
+Node: 2 Received data: PIN1
+Node: 2 Received data: PIN1
+Node: 2 Received data: PIN1
+Node: 2 Received data: PIN1
+Node: 2 Received data: PIN1
+Node: 2 Received data: PIN1
+Node: 2 Received data: PIN1
+Node: 2 Received data: PIN1
+Node: 2 listening on port 8080...
+Sent PING to host:fa24-cs425-4701.cs.illinois.edu
+Node: 2 Received data: ACK1
+Node: 2 Processing message: ACK1
+Acknowledgment received from introducer.
+Node: 2 successfully joined and added itself to the live nodes list.
+Node: 2 Sending PING to Node 10 (fa24-cs425-4710.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4710.cs.illinois.edu
+Waiting for ACK from Node 10
+Node: 2 No ACK received from Node 10 within timeout.
+Marking Node 10 as failed.
+Node: 2 marking Node 10 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 9 (fa24-cs425-4709.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4709.cs.illinois.edu
+Waiting for ACK from Node 9
+Node: 2 No ACK received from Node 9 within timeout.
+Marking Node 9 as failed.
+Node: 2 marking Node 9 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 8 (fa24-cs425-4708.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4708.cs.illinois.edu
+Waiting for ACK from Node 8
+Node: 2 No ACK received from Node 8 within timeout.
+Marking Node 8 as failed.
+Node: 2 marking Node 8 as failed and removing it from membership lists.
+Node: 2 Sending PING to Node 7 (fa24-cs425-4707.cs.illinois.edu)
+Sent PING to host:fa24-cs425-4707.cs.illinois.edu
+Waiting for ACK from Node 7
+Node: 2 listening on port 8080...
+Sent PING to host:fa24-cs425-4701.cs.illinois.edu
+Sent PING to host:fa24-cs425-4701.cs.illinois.edu
+Sent PING to host:fa24-cs425-4701.cs.illinois.edu
+Sent PING to host:fa24-cs425-4701.cs.illinois.edu
+Sent PING to host:fa24-cs425-4701.cs.illinois.edu
+Cannot join the membership list. No ACK from introducer.

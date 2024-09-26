@@ -4,7 +4,7 @@
 using namespace std;
 
 #define PORT 8080
-
+std::ofstream log_file;
 std::queue<std::string> message_queue;  // A queue for storing received messages
 std::mutex queue_mutex;                 // Mutex to protect access to the message queue
 std::condition_variable queue_cv;       // Condition variable to notify of new messages
@@ -40,7 +40,7 @@ int Node::listen() {
         return -1;
     }
 
-    // cout << "Node: " << _node_id << " listening on port " << PORT << "..." << endl;
+    log_file << "Node: " << _node_id << " listening on port " << PORT << "..." << endl;
 
     while (true) {
         int n = recvfrom(sockfd, buffer, sizeof(buffer) - 1, 0, nullptr, nullptr);
@@ -50,7 +50,7 @@ int Node::listen() {
         }
         buffer[n] = '\0';
         string received_message(buffer);
-        // cout << "Node: " << _node_id << " Received data: " << received_message << endl;
+        log_file << "Node: " << _node_id << " Received data: " << received_message << endl;
 
         // If it's a PING message, respond with an ACK
         if (received_message.find("PIN") == 0) {
@@ -61,7 +61,7 @@ int Node::listen() {
             string ack_message = "ACK" + to_string(_node_id);
             string sender_hostname = full_membership_list[sender_node_id];
             send_ack(sender_hostname);
-            // cout << "Node: " << _node_id << " Sent ACK to Node " << sender_node_id << " (" << sender_hostname << ")" << endl;
+            log_file << "Node: " << _node_id << " Sent ACK to Node " << sender_node_id << " (" << sender_hostname << ")" << endl;
             continue;
         }
         // If it's a LEAVE message, remove the node from both live_nodes and suspected_nodes
@@ -86,7 +86,6 @@ int Node::listen() {
         {
             std::lock_guard<std::mutex> lock(queue_mutex);
             message_queue.push(received_message);
-            printf("push");
         }
         queue_cv.notify_all();
     }
@@ -107,7 +106,7 @@ int Node::join() {
             long time = get_current_timestamp();
             string hostname = full_membership_list[_node_id];  // Access introducer's hostname
             live_nodes.push_back(MembershipListEntry(_node_id, time, hostname, _port));  // Add itself to live nodes
-            // cout << "Node: " << _node_id << " joined as introducer." << endl;
+            log_file << "Node: " << _node_id << " joined as introducer." << endl;
             joined = true;
             return 0;
         } else {
@@ -120,14 +119,13 @@ int Node::join() {
                 return !message_queue.empty();  // Return true if message queue is not empty
             });
             while (!message_queue.empty()) {
-                printf("1");
                 string received_message = message_queue.front();
                 message_queue.pop();
-                // cout << "Node: " << _node_id << " Processing message: " << received_message << endl;
+                log_file << "Node: " << _node_id << " Processing message: " << received_message << endl;
 
                 // Check if this is the ACK from the introducer
                 if (received_message.find("ACK1") != string::npos) {
-                    // cout << "Acknowledgment received from introducer." << endl;
+                    log_file << "Acknowledgment received from introducer." << endl;
 
                     // Add Node 1 (introducer) to the live_nodes list
                     long time = get_current_timestamp();
@@ -135,18 +133,17 @@ int Node::join() {
                     live_nodes.push_back(MembershipListEntry(1, time, hostname, "8080"));
                     // Add the current node (itself) to the live_nodes list
                     live_nodes.push_back(MembershipListEntry(_node_id, time, full_membership_list[_node_id], _port));
-                    // cout << "Node: " << _node_id << " successfully joined and added itself to the live nodes list." << endl;
+                    log_file << "Node: " << _node_id << " successfully joined and added itself to the live nodes list." << endl;
                     joined = true;
                     return 0;
                 }
             }
-            printf("2");
             // If no ACK was received from the introducer
             retry_count++;
             std::this_thread::sleep_for(std::chrono::seconds(1));  // Wait for 1 second before retrying
         }
     }
-    // cout << "Cannot join the membership list. No ACK from introducer." << endl;
+    log_file << "Cannot join the membership list. No ACK from introducer." << endl;
     return -1;
 }
 
@@ -158,7 +155,7 @@ int Node::join() {
 //         if (node_id == _node_id) {
 //             continue;
 //         }
-//         cout << "Node: " << _node_id << " Sending PING to Node " << node_id << " (" << hostname << ")" << endl;
+//         log_file << "Node: " << _node_id << " Sending PING to Node " << node_id << " (" << hostname << ")" << endl;
 //         if (send_ping(hostname) < 0) {
 //             cerr << "Node: " << _node_id << " Failed to send PING to Node " << node_id << " (" << hostname << ")" << endl;
 //             continue;
@@ -167,8 +164,8 @@ int Node::join() {
 
 //     // start the main ping-ack-loop
 //     while (true) {
-//         // cout << "main ping-ack loop" << endl;
-//         cout << get_current_timestamp() << endl;
+//         log_file << "main ping-ack loop" << endl;
+//         log_file << get_current_timestamp() << endl;
 //     }
 // }
 
@@ -184,13 +181,13 @@ int Node::ping_ack_loop() {
             }
 
             // Send PING message
-            // cout << "Node: " << _node_id << " Sending PING to Node " << node_id << " (" << hostname << ")" << endl;
+            log_file << "Node: " << _node_id << " Sending PING to Node " << node_id << " (" << hostname << ")" << endl;
             if (send_ping(hostname) < 0) {
                 cerr << "Node: " << _node_id << " Failed to send PING to Node " << node_id << " (" << hostname << ")" << endl;
                 continue;
             }
 
-            // cout << "Waiting for ACK from Node " << node_id << endl;
+            log_file << "Waiting for ACK from Node " << node_id << endl;
 
             // Wait for the ACK or timeout (1 second timeout)
             bool ack_received = false;
@@ -211,18 +208,18 @@ int Node::ping_ack_loop() {
             }
 
             if (ack_received) {
-                // cout << "Node: " << _node_id << " Received ACK from Node " << node_id << endl;
+                log_file << "Node: " << _node_id << " Received ACK from Node " << node_id << endl;
                 // If the node was previously removed (i.e., failed), add it back to live_nodes
                 if (!is_node_alive(node_id)) {
-                    // cout << "Node: " << node_id << " rejoined, adding it to live_nodes." << endl;
+                    log_file << "Node: " << node_id << " rejoined, adding it to live_nodes." << endl;
                     add_node_to_live_nodes(node_id, hostname);
                 }
             } else {
                 // No ACK received, enter suspicion if enabled
-                // cout << "Node: " << _node_id << " No ACK received from Node " << node_id << " within timeout." << endl;
+                log_file << "Node: " << _node_id << " No ACK received from Node " << node_id << " within timeout." << endl;
 
                 if (suspicion_enabled) {
-                    // cout << "Suspicion enabled. Marking Node " << node_id << " as suspected." << endl;
+                    log_file << "Suspicion enabled. Marking Node " << node_id << " as suspected." << endl;
                     enter_suspicion(node_id);
 
                     // Wait another round to confirm failure
@@ -230,12 +227,12 @@ int Node::ping_ack_loop() {
 
                     // Check again if the node responded after suspicion (check for ACK again)
                     if (!is_ack_received(node_id)) {
-                        // cout << "Node " << node_id << " confirmed as failed after suspicion." << endl;
+                        log_file << "Node " << node_id << " confirmed as failed after suspicion." << endl;
                         mark_node_failed(node_id);
                     }
                 } else {
                     // If suspicion is disabled, directly mark the node as failed
-                    // cout << "Marking Node " << node_id << " as failed." << endl;
+                    log_file << "Marking Node " << node_id << " as failed." << endl;
                     mark_node_failed(node_id);
                 }
             }
@@ -391,7 +388,7 @@ int Node::send_ping(string hostname) {
     if (UDP.UDP_send(message, hostname, to_string(PORT)) < 0) {
         return -1;
     };
-    // cout << "Sent PING to host:" << hostname << endl;
+    log_file << "Sent PING to host:" << hostname << endl;
     return 0;
 }
 
@@ -401,7 +398,7 @@ int Node::send_ack(string hostname) {
     if (UDP.UDP_send(message, hostname, to_string(PORT)) < 0) {
         return -1;
     };
-    // cout << "Sent ACK to host: " << hostname << endl;
+    log_file << "Sent ACK to host: " << hostname << endl;
     return 0;
 }
 
@@ -411,7 +408,7 @@ int Node::send_leave(string hostname) {
     if (UDP.UDP_send(message, hostname, to_string(PORT)) < 0) {
         return -1;
     };
-    // cout << "Sent LEAVE to host:" << hostname << endl;
+    log_file << "Sent LEAVE to host:" << hostname << endl;
     return 0;
 }
 
@@ -431,7 +428,7 @@ void Node::add_node_to_live_nodes(int node_id, const std::string& hostname) {
     std::lock_guard<std::mutex> lock(queue_mutex);
     long time = get_current_timestamp();
     live_nodes.push_back(MembershipListEntry(node_id, time, hostname, _port));
-    cout << "Node " << node_id << " added to live_nodes." << endl;
+    log_file << "Node " << node_id << " added to live_nodes." << endl;
 }
 
 void Node::mark_node_failed(int failed_node_id) {
@@ -450,7 +447,7 @@ void Node::mark_node_failed(int failed_node_id) {
     suspected_nodes.erase(failed_node_id);
 
     // Log the successful marking of failure
-    cout << "Node: " << _node_id << " marking Node " << failed_node_id << " as failed and removing it from membership lists." << endl;
+    log_file << "Node: " << _node_id << " marking Node " << failed_node_id << " as failed and removing it from membership lists." << endl;
 }
 
 bool Node::is_node_alive(int node_id) {
@@ -481,6 +478,13 @@ int main(int argc, char* argv[]) {
         std::cerr << "Error: Node ID must be between 1 and 10." << std::endl;
         return 1;
     }
+
+    log_file.open("node_" + std::to_string(node_id) + ".log", std::ios::app);
+    if (!log_file.is_open()) {
+        std::cerr << "Error: Unable to open log file." << std::endl;
+        return 1;
+    }
+
     Node node(node_id, PORT);
 
     // Start the listener thread
