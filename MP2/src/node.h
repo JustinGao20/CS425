@@ -19,6 +19,7 @@
 #include <queue>
 #include <condition_variable>
 #include <algorithm>
+#include <random>
 
 #include "UDP_sender.h"
 
@@ -84,9 +85,6 @@ private:
     // Membership list containing live nodes
     std::vector<MembershipListEntry> live_nodes;
 
-    // Membership list containing failed nodes
-    std::vector<MembershipListEntry> failed_nodes;
-
     // Full list of VMs (node IDs mapped to hostnames)
     std::unordered_map<int, std::string> full_membership_list = {
         {1, "fa24-cs425-4701.cs.illinois.edu"},
@@ -107,6 +105,7 @@ private:
 
     // Communication helper methods
     int send_ping(std::string hostname);
+    int send_ping_req(int target_node_id, int intermediary_node_id);
     int send_ack(std::string hostname);
     int send_leave(std::string hostname);
 
@@ -116,6 +115,7 @@ private:
     void mark_node_failed(int failed_node_id);
     bool is_node_alive(int node_id);
     long get_current_timestamp();
+    int select_random_node();
 };
 
 #endif // PING_ACK_NODE_H
