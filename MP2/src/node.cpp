@@ -5,9 +5,10 @@ using namespace std;
 
 #define PORT 8080
 std::ofstream log_file;
-std::queue<std::string> message_queue;  // A queue for storing received messages
-std::mutex queue_mutex;                 // Mutex to protect access to the message queue
-std::condition_variable queue_cv;       // Condition variable to notify of new messages
+std::queue<std::string> message_queue;
+std::mutex queue_mutex;
+std::mutex live_nodes_mutex;
+std::condition_variable queue_cv;
 std::atomic<bool> live_nodes_received(false);
 std::string live_nodes_message;
 
@@ -247,7 +248,7 @@ int Node::ping_ack_loop() {
             log_file << "Node: " << _node_id << " is not in the live nodes list, stop ping_ack_loop." << endl;
             break;
         }
-
+        std::lock_guard<std::mutex> lock(live_nodes_mutex);
         for (const auto& member : live_nodes) {
             int target_node_id = member.node_id;
             const std::string& target_hostname = member.hostname;
@@ -346,6 +347,7 @@ int Node::send_join(string hostname) {
 }
 
 int Node::send_live_nodes(const string& hostname) {
+    std::lock_guard<std::mutex> lock(live_nodes_mutex);
     string message = "LIVE_NODES";
     for (const auto& entry : live_nodes) {
         message += " " + to_string(entry.node_id) + ":" + entry.hostname + ":" + entry.port + ":" + to_string(entry.timestamp);
@@ -416,15 +418,14 @@ bool Node::is_ack_received(int node_id) {
 }
 
 void Node::add_node_to_live_nodes(int node_id, const std::string& hostname) {
-    std::lock_guard<std::mutex> lock(queue_mutex);
+    std::lock_guard<std::mutex> lock(live_nodes_mutex);
     long current_time = get_current_timestamp();
     live_nodes.push_back(MembershipListEntry(node_id, current_time, hostname, _port));
     log_file << "Node " << node_id << " added to live_nodes at timestamp " << current_time << endl;
 }
 
 void Node::mark_node_failed(int failed_node_id) {
-    std::lock_guard<std::mutex> lock(queue_mutex);
-
+    std::lock_guard<std::mutex> lock(live_nodes_mutex);
     // Remove from live_nodes
     live_nodes.erase(
         std::remove_if(live_nodes.begin(), live_nodes.end(),
