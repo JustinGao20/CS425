@@ -224,7 +224,10 @@ int Node::ping_ack_loop() {
                 // No ACK received, send PING-REQ to random nodes
                 log_file << "Node: " << _node_id << " No ACK received from Node " << target_node_id << ". Sending PING-REQ to other nodes." << endl;
                 int random_node_id = select_random_node();
-
+                if (random_node_id == -1) {
+                    log_file << "No eligible nodes to send PING-REQ" << endl;
+                    continue;
+                }
                 // Send PING-REQ to the selected random nodes
                 log_file << "Node: " << _node_id << " Sending PING-REQ to Node " << random_node_id << " to ping Node " << target_node_id << endl;
                 send_ping_req(target_node_id, random_node_id);
