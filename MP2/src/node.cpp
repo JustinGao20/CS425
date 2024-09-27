@@ -31,7 +31,9 @@ int Node::join() {
             // If this node is the introducer (Node 1)
             long time = get_current_timestamp();
             string hostname = full_membership_list[_node_id];  // Access introducer's hostname
-            live_nodes.push_back(MembershipListEntry(_node_id, time, hostname, _port));  // Add itself to live nodes
+            std::lock_guard<std::mutex> lock(live_nodes_mutex);
+            live_nodes.push_back(MembershipListEntry(_node_id, time, hostname, _port));
+            std::lock_guard<std::mutex> unlock(live_nodes_mutex);
             log_file << "Node: " << _node_id << " joined as introducer." << endl;
             joined = true;
             return 0;
@@ -42,7 +44,7 @@ int Node::join() {
 
             // Wait for join request response 
             int wait_time = 0;
-            while (!live_nodes_received && wait_time < 5) {
+            while (!live_nodes_received && wait_time < 3) {
                 std::this_thread::sleep_for(std::chrono::seconds(1));
                 wait_time++;
             }
@@ -70,6 +72,7 @@ int Node::join() {
                 log_file << "Node: " << _node_id << " Processing received live_nodes message." << endl;
                 
                 // Process the live_nodes message
+
                 std::istringstream iss(live_nodes_message.substr(10));
                 string node_info;
                 while (iss >> node_info) {
@@ -82,13 +85,17 @@ int Node::join() {
                     long timestamp = stol(node_info.substr(third_colon + 1));
                     if (!is_node_alive(node_id)) {
                         log_file << "Node: " << _node_id << " Adding Node " << node_id << " to live_nodes from received list." << endl;
+                        std::lock_guard<std::mutex> lock(live_nodes_mutex);
                         live_nodes.push_back(MembershipListEntry(node_id, timestamp, hostname, port));
+                        std::lock_guard<std::mutex> unlock(live_nodes_mutex);
                     }
                 }
 
                 // Add the current node to the live_nodes list
                 long time = get_current_timestamp();
+                std::lock_guard<std::mutex> lock(live_nodes_mutex);
                 live_nodes.push_back(MembershipListEntry(_node_id, time, full_membership_list[_node_id], _port));
+                std::lock_guard<std::mutex> unlock(live_nodes_mutex);
                 log_file << "Node: " << _node_id << " successfully joined and added itself to the live nodes list." << endl;
                 joined = true;
                 return 0;
@@ -145,7 +152,6 @@ int Node::listen() {
         if (received_message.find("LIVE_NODES") == 0) { 
             log_file << "Node: " << _node_id << " Received live_nodes list from introducer." << endl;
             {
-                std::lock_guard<std::mutex> lock(queue_mutex);
                 live_nodes_message = received_message;
                 live_nodes_received = true;
             }
@@ -213,7 +219,7 @@ int Node::listen() {
         else if (received_message.find("LEAVE") == 0) {
             int leaving_node_id = stoi(received_message.substr(5));
             {
-                std::lock_guard<std::mutex> lock(queue_mutex);
+                std::lock_guard<std::mutex> lock(live_nodes_mutex);
                 live_nodes.erase(
                     std::remove_if(live_nodes.begin(), live_nodes.end(),
                         [leaving_node_id](const MembershipListEntry& entry) {
@@ -221,6 +227,7 @@ int Node::listen() {
                         }),
                     live_nodes.end()
                 );
+                std::lock_guard<std::mutex> unlock(live_nodes_mutex);
                 suspected_nodes.erase(leaving_node_id);
             }
             continue;
@@ -248,7 +255,6 @@ int Node::ping_ack_loop() {
             log_file << "Node: " << _node_id << " is not in the live nodes list, stop ping_ack_loop." << endl;
             break;
         }
-        std::lock_guard<std::mutex> lock(live_nodes_mutex);
         for (const auto& member : live_nodes) {
             int target_node_id = member.node_id;
             const std::string& target_hostname = member.hostname;
@@ -289,7 +295,7 @@ int Node::ping_ack_loop() {
             } else {
                 // No ACK received, send PING-REQ to random nodes
                 log_file << "Node: " << _node_id << " No ACK received from Node " << target_node_id << ". Sending PING-REQ to other nodes." << endl;
-                int random_node_id = select_random_node();
+                int random_node_id = select_random_node(target_node_id);
                 if (random_node_id == -1) {
                     log_file << "No eligible nodes to send PING-REQ" << endl;
                     continue;
@@ -347,7 +353,6 @@ int Node::send_join(string hostname) {
 }
 
 int Node::send_live_nodes(const string& hostname) {
-    std::lock_guard<std::mutex> lock(live_nodes_mutex);
     string message = "LIVE_NODES";
     for (const auto& entry : live_nodes) {
         message += " " + to_string(entry.node_id) + ":" + entry.hostname + ":" + entry.port + ":" + to_string(entry.timestamp);
@@ -418,9 +423,10 @@ bool Node::is_ack_received(int node_id) {
 }
 
 void Node::add_node_to_live_nodes(int node_id, const std::string& hostname) {
-    std::lock_guard<std::mutex> lock(live_nodes_mutex);
     long current_time = get_current_timestamp();
+    std::lock_guard<std::mutex> lock(live_nodes_mutex);
     live_nodes.push_back(MembershipListEntry(node_id, current_time, hostname, _port));
+    std::lock_guard<std::mutex> unlock(live_nodes_mutex);
     log_file << "Node " << node_id << " added to live_nodes at timestamp " << current_time << endl;
 }
 
@@ -434,14 +440,13 @@ void Node::mark_node_failed(int failed_node_id) {
             }),
         live_nodes.end()
     );
-
+    std::lock_guard<std::mutex> unlock(live_nodes_mutex);
     // Remove from suspected_nodes
     suspected_nodes.erase(failed_node_id);
     log_file << "Node: " << _node_id << " marking Node " << failed_node_id << " as failed and removing it from membership lists." << endl;
 }
 
 bool Node::is_node_alive(int node_id) {
-    std::lock_guard<std::mutex> lock(queue_mutex);
     for (const auto& node : live_nodes) {
         if (node.node_id == node_id) {
             return true;
@@ -456,11 +461,10 @@ long Node::get_current_timestamp() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(duration).count();
 }
 
-int Node::select_random_node() {
-    // Collect all node IDs except the the current node
+int Node::select_random_node(int target_node_id) {
     std::vector<int> eligible_nodes;
     for (const auto& member : live_nodes) {
-        if (member.node_id != _node_id) {
+        if (member.node_id != _node_id && member.node_id != target_node_id) {
             eligible_nodes.push_back(member.node_id);
         }
     }
@@ -478,6 +482,7 @@ int Node::select_random_node() {
     int selected_node = eligible_nodes[dist(gen)];
     return selected_node;
 }
+
 //----------------------------------------------------------------//
 //----------------------------------------------------------------//
 //-------------------------Command Helper-------------------------//
@@ -485,7 +490,6 @@ int Node::select_random_node() {
 //----------------------------------------------------------------//
 
 void Node::list_mem() {
-    std::lock_guard<std::mutex> lock(queue_mutex);  // Ensure thread-safe access
     cout << "Live nodes for Node " << _node_id << ":" << endl;
 
     if (live_nodes.empty()) {
@@ -516,9 +520,10 @@ void Node::leave() {
             send_leave(hostname);
         }
     }
-    std::lock_guard<std::mutex> lock(queue_mutex);
+    std::lock_guard<std::mutex> lock(live_nodes_mutex);
     // Remove all nodes from the live_nodes list
     live_nodes.clear();
+    std::lock_guard<std::mutex> unlock(live_nodes_mutex);
     log_file << "Node " << _node_id << " has cleared all live nodes and left the group." << endl;
 }
 
@@ -552,7 +557,6 @@ void Node::list_sus() {
 }
 
 void Node::enter_suspicion(int node_id) {
-    std::lock_guard<std::mutex> lock(queue_mutex);
     cout << "Node " << node_id << " is suspected of failure!" << endl;
     suspected_nodes[node_id] = get_current_timestamp();
 }

@@ -118,7 +118,7 @@ private:
     void mark_node_failed(int failed_node_id);
     bool is_node_alive(int node_id);
     long get_current_timestamp();
-    int select_random_node();
+    int select_random_node(int target_node_id);
 };
 
 #endif // PING_ACK_NODE_H
