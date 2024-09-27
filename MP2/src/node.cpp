@@ -107,7 +107,11 @@ int Node::listen() {
         buffer[n] = '\0';
         string received_message(buffer);
         log_file << "Node: " << _node_id << " Received data: " << received_message << endl;
-
+        if (!is_node_alive(_node_id)) {
+            log_file << "Haven't joined, discard Any request" << endl;
+            continue;
+        }
+        
         // Handle PING-REQ messages
         if (received_message.find("PING-REQ-") == 0) {
             size_t first_dash = received_message.find('-', 9);
