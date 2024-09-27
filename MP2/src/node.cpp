@@ -107,13 +107,13 @@ int Node::listen() {
         buffer[n] = '\0';
         string received_message(buffer);
         log_file << "Node: " << _node_id << " Received data: " << received_message << endl;
-        if (!is_node_alive(_node_id)) {
-            log_file << "Haven't joined, discard Any request" << endl;
-            continue;
-        }
-        
+
         // Handle PING-REQ messages
         if (received_message.find("PING-REQ-") == 0) {
+            if (!is_node_alive(_node_id)) {
+                log_file << "Haven't joined, discard Any request" << endl;
+                continue;
+            }
             size_t first_dash = received_message.find('-', 9);
             int requester_node_id = stoi(received_message.substr(9, first_dash - 9));
             int target_node_id = stoi(received_message.substr(first_dash + 1));
@@ -140,6 +140,10 @@ int Node::listen() {
 
         // Handle PING messages
         else if (received_message.find("PING") == 0) {
+            if (!is_node_alive(_node_id)) {
+                log_file << "Haven't joined, discard Any request" << endl;
+                continue;
+            }
             int sender_node_id = stoi(received_message.substr(4));
             string ack_message = "ACK" + to_string(_node_id);
             string sender_hostname = full_membership_list[sender_node_id];
@@ -154,6 +158,10 @@ int Node::listen() {
 
         // Handle LEAVE messages
         else if (received_message.find("LEAVE") == 0) {
+            if (!is_node_alive(_node_id)) {
+                log_file << "Haven't joined, discard Any request" << endl;
+                continue;
+            }
             int leaving_node_id = stoi(received_message.substr(5));
             {
                 std::lock_guard<std::mutex> lock(queue_mutex);
