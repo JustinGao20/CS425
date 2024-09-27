@@ -195,6 +195,11 @@ int Node::listen() {
 // Main Ping-ack-loop
 int Node::ping_ack_loop() {
     while (true) {
+        if (!is_node_alive(_node_id)) {
+            log_file << "Node: " << _node_id << " is not in the live nodes list, stop ping_ack_loop." << endl;
+            break;
+        }
+
         for (const auto& member : full_membership_list) {
             int target_node_id = member.first;
             const std::string& target_hostname = member.second;
