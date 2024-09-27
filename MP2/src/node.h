@@ -20,6 +20,7 @@
 #include <condition_variable>
 #include <algorithm>
 #include <random>
+#include <atomic>
 
 #include "UDP_sender.h"
 
@@ -104,6 +105,8 @@ private:
     std::unordered_map<int, long> suspected_nodes;
 
     // Communication helper methods
+    int send_join(string hostname);
+    int send_live_nodes(const string& hostname);
     int send_ping(std::string hostname);
     int send_ping_req(int target_node_id, int intermediary_node_id);
     int send_ack(std::string hostname);
