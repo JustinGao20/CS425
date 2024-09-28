@@ -5,9 +5,8 @@ using namespace std;
 
 #define PORT 8080
 std::ofstream log_file;
-std::queue<std::string> message_queue;  // queue for storing received messages
+std::vector<std::string> message_queue;  // queue for storing received messages
 std::mutex queue_mutex;                 // Mutex to protect access to the message queue
-std::condition_variable queue_cv;       // Condition variable to notify of new messages
 std::atomic<bool> stop_thread{false};
 std::thread ping_ack_thread;
 
@@ -39,29 +38,36 @@ int Node::join() {
             string host = "fa24-cs425-4701.cs.illinois.edu";
             send_ping(host);
 
-            // Wait for the ACK message from the introducer (Node 1)
-            std::unique_lock<std::mutex> lock(queue_mutex); 
-            bool received_ack = queue_cv.wait_for(lock, std::chrono::seconds(1), [] { 
-                return !message_queue.empty();
-            });
-            while (received_ack) {
-                string received_message = message_queue.front();
-                message_queue.pop();
-                log_file << "Node: " << _node_id << " Processing message: " << received_message << endl;
+            for (int i = 0; i < 10; ++i) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
-                // Check if this is the ACK from the introducer
-                if (received_message.find("ACK1") != string::npos) {
-                    log_file << "Acknowledgment received from introducer." << endl;
+                std::unique_lock<std::mutex> lock(queue_mutex);
 
-                    // Add Node 1 (introducer) to the live_nodes list
-                    long time = get_current_timestamp();
-                    string hostname = full_membership_list[1];
-                    live_nodes.push_back(MembershipListEntry(1, time, hostname, "8080"));
-                    // Add the current node (itself) to the live_nodes list
-                    live_nodes.push_back(MembershipListEntry(_node_id, time, full_membership_list[_node_id], _port));
-                    log_file << "Node: " << _node_id << " successfully joined and added itself to the live nodes list." << endl;
-                    joined = true;
-                    return 0;
+                // Check if the message queue has any messages
+                if (!message_queue.empty()) {
+                    for (size_t j = 0; j < message_queue.size();) {
+                        string received_message = message_queue[j];
+                        log_file << "Node: " << _node_id << " Processing message: " << received_message << endl;
+
+                        // Check if this is the ACK from the introducer
+                        if (received_message.find("ACK1") != std::string::npos) {
+                            log_file << "Acknowledgment received from introducer." << endl;
+
+                            // Add Node 1 (introducer) to the live_nodes list
+                            long time = get_current_timestamp();
+                            string hostname = full_membership_list[1];
+                            live_nodes.push_back(MembershipListEntry(1, time, hostname, "8080"));
+
+                            // Add the current node (itself) to the live_nodes list
+                            live_nodes.push_back(MembershipListEntry(_node_id, time, full_membership_list[_node_id], _port));
+
+                            log_file << "Node: " << _node_id << " successfully joined and added itself to the live nodes list." << endl;
+                            joined = true;
+
+                            message_queue.erase(message_queue.begin() + j);
+                            return 0;
+                        }
+                    }
                 }
             }
             // If no ACK was received from the introducer
@@ -183,8 +189,8 @@ int Node::listen() {
         // Handle ACK messages
         else if (received_message.find("ACK") == 0){
             std::unique_lock<std::mutex> lock(queue_mutex);
-            message_queue.push(received_message);
-            queue_cv.notify_all();
+            message_queue.push_back(received_message);
+            log_file << "Node: " << _node_id << " Received ACK message: " << received_message << endl;
         }
         
         else {
@@ -216,18 +222,22 @@ int Node::ping_ack_loop() {
 
             // Wait for an ACK from the target node (timeout 1 second)
             bool ack_received = false;
-            {
+            for (int i = 0; i < 10; ++i) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
                 std::unique_lock<std::mutex> lock(queue_mutex);
-                ack_received = queue_cv.wait_for(lock, std::chrono::seconds(1), [target_node_id, this]() {
-                    while (!message_queue.empty()) {
-                        string message = message_queue.front();
-                        message_queue.pop();
-                        if (message.find("ACK" + std::to_string(target_node_id)) != std::string::npos) {
-                            return true;
-                        }
+                for (size_t j = 0; j < message_queue.size(); ++j) {
+                    string received_message = message_queue[j];
+                    if (received_message.find("ACK" + std::to_string(target_node_id)) != std::string::npos) {
+                        ack_received = true;
+                        message_queue.erase(message_queue.begin() + j);
+                        break;
                     }
-                    return false;
-                });
+                }
+
+                if (ack_received) {
+                    break;
+                }
             }
 
             if (ack_received) {
@@ -255,18 +265,22 @@ int Node::ping_ack_loop() {
 
                         // Wait for an ACK from the target node through one of the intermediaries
                         bool indirect_ack_received = false;
-                        {
+                        for (int i = 0; i < 10; ++i) {
+                            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
                             std::unique_lock<std::mutex> lock(queue_mutex);
-                            indirect_ack_received = queue_cv.wait_for(lock, std::chrono::seconds(1), [target_node_id, this]() {
-                                while (!message_queue.empty()) {
-                                    string message = message_queue.front();
-                                    message_queue.pop();
-                                    if (message.find("ACK" + std::to_string(target_node_id)) != std::string::npos) {
-                                        return true;
-                                    }
+                            for (size_t j = 0; j < message_queue.size(); ++j) {
+                                string received_message = message_queue[j];
+                                if (received_message.find("ACK" + std::to_string(target_node_id)) != std::string::npos) {
+                                    indirect_ack_received = true;
+                                    message_queue.erase(message_queue.begin() + j);
+                                    break;
                                 }
-                                return false;
-                            });
+                            }
+
+                            if (indirect_ack_received) {
+                                break;
+                            }
                         }
 
                         if (indirect_ack_received) {
