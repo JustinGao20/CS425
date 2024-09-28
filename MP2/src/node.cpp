@@ -196,6 +196,7 @@ int Node::listen() {
 }
 
 // Main Ping-ack-loop
+// Main Ping-ack-loop with suspicion mechanism
 int Node::ping_ack_loop() {
     while (!stop_thread) {
         for (const auto& member : full_membership_list) {
@@ -216,7 +217,7 @@ int Node::ping_ack_loop() {
             // Wait for an ACK from the target node (timeout 1 second)
             bool ack_received = false;
             {
-                std::unique_lock<std::mutex> lock(queue_mutex); 
+                std::unique_lock<std::mutex> lock(queue_mutex);
                 ack_received = queue_cv.wait_for(lock, std::chrono::seconds(1), [target_node_id, this]() {
                     while (!message_queue.empty()) {
                         string message = message_queue.front();
@@ -236,41 +237,52 @@ int Node::ping_ack_loop() {
                     add_node_to_live_nodes(target_node_id, target_hostname);
                 }
             } else {
-                // No ACK received, send PING-REQ to random nodes
-                log_file << "Node: " << _node_id << " No ACK received from Node " << target_node_id << ". Sending PING-REQ to other nodes." << endl;
-                int random_node_id = select_random_node(target_node_id);
-                if (random_node_id == -1) {
-                    log_file << "No eligible nodes to send PING-REQ" << endl;
-                    continue;
-                }
-                // Send PING-REQ to the selected random nodes
-                log_file << "Node: " << _node_id << " Sending PING-REQ to Node " << random_node_id << " to ping Node " << target_node_id << endl;
-                send_ping_req(target_node_id, random_node_id);
+                // No ACK received, send PING-REQ to random nodes if suspicion is enabled
+                if (suspicion_enabled) {
+                    log_file << "Node: " << _node_id << " No ACK received from Node " << target_node_id << ". Entering suspicion and sending PING-REQ to other nodes." << endl;
 
-                // Wait for an ACK from the target node through one of the intermediaries
-                bool indirect_ack_received = false;
-                {
-                    std::unique_lock<std::mutex> lock(queue_mutex);
-                    indirect_ack_received = queue_cv.wait_for(lock, std::chrono::seconds(1), [target_node_id, this]() {
-                        while (!message_queue.empty()) {
-                            string message = message_queue.front();
-                            message_queue.pop();
-                            if (message.find("ACK" + std::to_string(target_node_id)) != std::string::npos) {
-                                return true;
-                            }
+                    // Mark the target node as suspected
+                    enter_suspicion(target_node_id);
+
+                    // Send PING-REQ to random nodes
+                    int random_node_id = select_random_node(target_node_id);
+                    if (random_node_id == -1) {
+                        log_file << "No eligible nodes to send PING-REQ" << endl;
+                    } else {
+                        // Send PING-REQ to the selected random nodes
+                        log_file << "Node: " << _node_id << " Sending PING-REQ to Node " << random_node_id << " to ping Node " << target_node_id << endl;
+                        send_ping_req(target_node_id, random_node_id);
+
+                        // Wait for an ACK from the target node through one of the intermediaries
+                        bool indirect_ack_received = false;
+                        {
+                            std::unique_lock<std::mutex> lock(queue_mutex);
+                            indirect_ack_received = queue_cv.wait_for(lock, std::chrono::seconds(1), [target_node_id, this]() {
+                                while (!message_queue.empty()) {
+                                    string message = message_queue.front();
+                                    message_queue.pop();
+                                    if (message.find("ACK" + std::to_string(target_node_id)) != std::string::npos) {
+                                        return true;
+                                    }
+                                }
+                                return false;
+                            });
                         }
-                        return false;
-                    });
-                }
 
-                if (indirect_ack_received) {
-                    log_file << "Node: " << _node_id << " Received indirect ACK from Node " << target_node_id << endl;
-                    if (!is_node_alive(target_node_id)) {
-                        log_file << "Node " << target_node_id << " rejoined, adding it to live_nodes." << endl;
-                        add_node_to_live_nodes(target_node_id, target_hostname);
+                        if (indirect_ack_received) {
+                            log_file << "Node: " << _node_id << " Received indirect ACK from Node " << target_node_id << endl;
+                            if (!is_node_alive(target_node_id)) {
+                                log_file << "Node " << target_node_id << " rejoined, adding it to live_nodes." << endl;
+                                add_node_to_live_nodes(target_node_id, target_hostname);
+                            }
+                        } else {
+                            log_file << "Node: " << _node_id << " No indirect ACK received from Node " << target_node_id << ". Marking Node " << target_node_id << " as failed." << endl;
+                            mark_node_failed(target_node_id);
+                        }    
                     }
+
                 } else {
-                    log_file << "Node: " << _node_id << " No indirect ACK received from Node " << target_node_id << ". Marking Node " << target_node_id << " as failed." << endl;
+                    log_file << "Node: " << _node_id << " No ACK received from Node " << target_node_id << ". Marking Node " << target_node_id << " as failed." << endl;
                     mark_node_failed(target_node_id);
                 }
             }
@@ -344,7 +356,7 @@ void Node::mark_node_failed(int failed_node_id) {
     );
 
     // Remove from suspected_nodes
-    suspected_nodes.erase(failed_node_id);
+    // suspected_nodes.erase(failed_node_id);
     log_file << "Node: " << _node_id << " marking Node " << failed_node_id << " as failed and removing it from membership lists." << endl;
 }
 
