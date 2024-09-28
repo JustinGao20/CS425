@@ -2,7 +2,6 @@
 #include "UDP_sender.h"
 
 using namespace std;
-
 #define PORT 8080
 std::ofstream log_file;
 std::queue<std::string> message_queue;
@@ -15,7 +14,7 @@ std::string live_nodes_message;
 // Initialize a node with node_id and port 
 Node::Node(int node_id, int port) {
     this->_node_id = node_id;
-    this->_port = to_string(port);
+    this->_port = port;
     start_time = std::chrono::system_clock::now();
 }
 
@@ -68,29 +67,36 @@ int Node::join() {
             // }
             if (live_nodes_received) {
                 log_file << "Node: " << _node_id << " Processing received live_nodes message." << endl;
-                
-                // Process the live_nodes message
 
-                std::istringstream iss(live_nodes_message.substr(10));
-                string node_info;
-                while (iss >> node_info) {
-                    size_t first_colon = node_info.find(':');
-                    size_t second_colon = node_info.find(':', first_colon + 1);
-                    size_t third_colon = node_info.find(':', second_colon + 1);
-                    int node_id = stoi(node_info.substr(0, first_colon));
-                    string hostname = node_info.substr(first_colon + 1, second_colon - first_colon - 1);
-                    string port = node_info.substr(second_colon + 1, third_colon - second_colon - 1);
-                    long timestamp = stol(node_info.substr(third_colon + 1));
-                    if (!is_node_alive(node_id)) {
-                        log_file << "Node: " << _node_id << " Adding Node " << node_id << " to live_nodes from received list." << endl;
-                        live_nodes.push_back(MembershipListEntry(node_id, timestamp, hostname, port));
+                // Process the live_nodes message (only node_id is sent)
+                std::string nodes_list = live_nodes_message.substr(10); // Skip "LIVE_NODES"
+                std::istringstream iss(nodes_list);
+                std::string node_id_str;
+
+                // Loop through the nodes_list and process each node_id
+                while (iss >> node_id_str) {
+                    // Convert the extracted node_id string to an integer
+                    int node_id = std::stoi(node_id_str);
+
+                    // Look up the hostname in the full_membership_list (assuming it's stored as a string)
+                    if (full_membership_list.find(node_id) != full_membership_list.end()) {
+                        const std::string& hostname = full_membership_list[node_id];
+
+                        if (!is_node_alive(node_id)) {
+                            log_file << "Node: " << _node_id << " Adding Node " << node_id << " to live_nodes from received list." << endl;
+                            
+                            // Convert the port (int) to a string for the constructor
+                            live_nodes.push_back(MembershipListEntry(node_id, get_current_timestamp(), hostname, PORT));
+                        }
+                    } else {
+                        log_file << "Node: " << _node_id << " Node " << node_id << " not found in full_membership_list." << endl;
                     }
                 }
 
                 // Add the current node to the live_nodes list
-                long time = get_current_timestamp();
-                live_nodes.push_back(MembershipListEntry(_node_id, time, full_membership_list[_node_id], _port));
+                live_nodes.push_back(MembershipListEntry(_node_id, get_current_timestamp(), full_membership_list[_node_id], _port));
                 log_file << "Node: " << _node_id << " successfully joined and added itself to the live nodes list." << endl;
+
                 joined = true;
                 return 0;
             } else {
@@ -187,7 +193,7 @@ int Node::listen() {
                 // If the current node is the intermediary, forward message to target
                 string target_hostname = full_membership_list[target_node_id];
                 UDP_Sender UDP;
-                if (UDP.UDP_send(received_message, target_hostname, to_string(PORT)) < 0) {
+                if (UDP.UDP_send(received_message, target_hostname, PORT) < 0) {
                     log_file << "Node: " << _node_id << " Failed to forward PING-REQ to target Node " << target_node_id << " for Node " << requester_node_id << endl;
                     continue;
                 };
@@ -339,7 +345,7 @@ int Node::ping_ack_loop() {
 int Node::send_join(string hostname) { 
     UDP_Sender UDP;
     string message = "JOIN" + to_string(_node_id);
-    if (UDP.UDP_send(message, hostname, to_string(PORT)) < 0) {
+    if (UDP.UDP_send(message, hostname, PORT) < 0) {
         return -1;
     };
     log_file << "Sent JOIN to host: " << hostname << endl;
@@ -349,11 +355,11 @@ int Node::send_join(string hostname) {
 int Node::send_live_nodes(const string& hostname) {
     string message = "LIVE_NODES";
     for (const auto& entry : live_nodes) {
-        message += " " + to_string(entry.node_id) + ":" + entry.hostname + ":" + entry.port + ":" + to_string(entry.timestamp);
+        message += " " + to_string(entry.node_id);
     }
 
     UDP_Sender UDP;
-    if (UDP.UDP_send(message, hostname, to_string(PORT)) < 0) {
+    if (UDP.UDP_send(message, hostname, PORT) < 0) {
         log_file << "Node: " << _node_id << " Failed to send live_nodes to Node at " << hostname << endl;
         return -1;
     } else {
@@ -365,7 +371,7 @@ int Node::send_live_nodes(const string& hostname) {
 int Node::send_ping(string hostname) { 
     UDP_Sender UDP;
     string message = "PING" + to_string(_node_id); 
-    if (UDP.UDP_send(message, hostname, to_string(PORT)) < 0) {
+    if (UDP.UDP_send(message, hostname, PORT) < 0) {
         return -1;
     };
     log_file << "Sent PING to host:" << hostname << endl;
@@ -376,7 +382,7 @@ int Node::send_ping_req(int target_node_id, int intermediary_node_id) {
     string message = "PING-REQ-" + to_string(_node_id) + "-" + to_string(target_node_id);
     string intermediary_hostname = full_membership_list[intermediary_node_id];
     UDP_Sender UDP;
-    if (UDP.UDP_send(message, intermediary_hostname, to_string(PORT)) < 0) {
+    if (UDP.UDP_send(message, intermediary_hostname, PORT) < 0) {
         log_file << "Failed to send PING-REQ to intermediary Node " << intermediary_node_id << " for target Node " << target_node_id << endl;
         return -1;
     }
@@ -387,7 +393,7 @@ int Node::send_ping_req(int target_node_id, int intermediary_node_id) {
 int Node::send_ack(string hostname) { 
     UDP_Sender UDP;
     string message = "ACK" + to_string(_node_id);
-    if (UDP.UDP_send(message, hostname, to_string(PORT)) < 0) {
+    if (UDP.UDP_send(message, hostname, PORT) < 0) {
         return -1;
     };
     log_file << "Sent ACK to host: " << hostname << endl;
@@ -397,7 +403,7 @@ int Node::send_ack(string hostname) {
 int Node::send_leave(string hostname) { 
     UDP_Sender UDP;
     string message = "LEAVE" + to_string(_node_id); 
-    if (UDP.UDP_send(message, hostname, to_string(PORT)) < 0) {
+    if (UDP.UDP_send(message, hostname, PORT) < 0) {
         return -1;
     };
     log_file << "Sent LEAVE to host:" << hostname << endl;

@@ -28,11 +28,11 @@
 struct MembershipListEntry {
     int node_id;          // Node's identifier
     long timestamp;       // Timestamp when the node was added or marked failed
-    std::string hostname; // Node's hostname
-    std::string port;     // Node's port number
+    string hostname; // Node's hostname
+    int port;     // Node's port number
 
     // Constructor for MembershipListEntry
-    MembershipListEntry(int id, long time, const std::string& host, const std::string& p)
+    MembershipListEntry(int id, long time, string host, int p)
         : node_id(id), timestamp(time), hostname(host), port(p) {}
 };
 
@@ -80,7 +80,7 @@ public:
 private:
     // Node information
     int _node_id;                 // Node's ID
-    std::string _port;            // Node's port
+    int _port;            // Node's port
     std::chrono::time_point<std::chrono::system_clock> start_time;  // Start time of the node
 
     // Membership list containing live nodes

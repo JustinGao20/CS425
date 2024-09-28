@@ -22,7 +22,7 @@ public:
     ~UDP_Sender();
 
     // send a UDP message
-    int UDP_send(const string &message, const string &hostname, const string &port);
+    int UDP_send(const string &message, const string &hostname, const int &port);
 
 private:
     // socket file descriptor
