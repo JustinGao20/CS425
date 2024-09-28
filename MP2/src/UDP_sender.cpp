@@ -20,7 +20,7 @@ UDP_Sender::~UDP_Sender() {
   // cout << "UDP sender closed" << endl;
 }
 
-int UDP_Sender::UDP_send(const string &message, const string &hostname, const int &port) {
+int UDP_Sender::UDP_send(const string &message, const string &hostname, const string &port) {
   // resolve host name
   string ip = get_addr(hostname);
   if (ip.empty()) {
@@ -30,7 +30,7 @@ int UDP_Sender::UDP_send(const string &message, const string &hostname, const in
   // setup the server address
   memset(&server_addr, 0, sizeof(server_addr));
   server_addr.sin_family = AF_INET;
-  server_addr.sin_port = htons(port);
+  server_addr.sin_port = htons(std::stoi(port));
   inet_pton(AF_INET, ip.c_str(), &server_addr.sin_addr);
 
   // send message
@@ -60,3 +60,4 @@ string UDP_Sender::get_addr(const string &hostname) {
   freeaddrinfo(res);
   return string(ipaddr);
 }
+

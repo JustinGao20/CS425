@@ -20,7 +20,6 @@
 #include <condition_variable>
 #include <algorithm>
 #include <random>
-#include <atomic>
 
 #include "UDP_sender.h"
 
@@ -28,11 +27,11 @@
 struct MembershipListEntry {
     int node_id;          // Node's identifier
     long timestamp;       // Timestamp when the node was added or marked failed
-    string hostname; // Node's hostname
-    int port;     // Node's port number
+    std::string hostname; // Node's hostname
+    std::string port;     // Node's port number
 
     // Constructor for MembershipListEntry
-    MembershipListEntry(int id, long time, string host, int p)
+    MembershipListEntry(int id, long time, const std::string& host, const std::string& p)
         : node_id(id), timestamp(time), hostname(host), port(p) {}
 };
 
@@ -80,7 +79,7 @@ public:
 private:
     // Node information
     int _node_id;                 // Node's ID
-    int _port;            // Node's port
+    std::string _port;            // Node's port
     std::chrono::time_point<std::chrono::system_clock> start_time;  // Start time of the node
 
     // Membership list containing live nodes
@@ -105,8 +104,6 @@ private:
     std::unordered_map<int, long> suspected_nodes;
 
     // Communication helper methods
-    int send_join(string hostname);
-    int send_live_nodes(const string& hostname);
     int send_ping(std::string hostname);
     int send_ping_req(int target_node_id, int intermediary_node_id);
     int send_ack(std::string hostname);
@@ -122,3 +119,4 @@ private:
 };
 
 #endif // PING_ACK_NODE_H
+
