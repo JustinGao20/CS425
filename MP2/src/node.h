@@ -111,6 +111,8 @@ private:
     int send_leave(std::string hostname);
 
     // Utility functions
+    void wait_for_indirect_acks(const std::vector<int>& nodes_ping_req_sent);
+    void handle_no_ack(const std::vector<int>& nodes_without_ack);
     void add_node_to_live_nodes(int node_id, const std::string& hostname);
     void mark_node_failed(int failed_node_id);
     bool is_node_alive(int node_id);
