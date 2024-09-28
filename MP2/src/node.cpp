@@ -213,7 +213,7 @@ int Node::listen() {
         else if (received_message.find("LEAVE") == 0) {
             int leaving_node_id = stoi(received_message.substr(5));
             {
-                std::lock_guard<std::mutex> lock(live_nodes_mutex);
+                std::unique_lock<std::mutex> lock(live_nodes_mutex);
                 live_nodes.erase(
                     std::remove_if(live_nodes.begin(), live_nodes.end(),
                         [leaving_node_id](const MembershipListEntry& entry) {
@@ -221,7 +221,7 @@ int Node::listen() {
                         }),
                     live_nodes.end()
                 );
-                std::lock_guard<std::mutex> unlock(live_nodes_mutex);
+                lock.unlock();
                 suspected_nodes.erase(leaving_node_id);
             }
             continue;
@@ -229,7 +229,7 @@ int Node::listen() {
 
         // Handle ACK messages
         else if (received_message.find("ACK") == 0){
-            std::lock_guard<std::mutex> lock(queue_mutex);
+            std::unique_lock<std::mutex> lock(queue_mutex);
             message_queue.push(received_message);
             queue_cv.notify_all();
         }
@@ -405,7 +405,7 @@ int Node::send_leave(string hostname) {
 }
 
 bool Node::is_ack_received(int node_id) {
-    std::lock_guard<std::mutex> lock(queue_mutex);
+    std::unique_lock<std::mutex> lock(queue_mutex);
     while (!message_queue.empty()) {
         string message = message_queue.front();
         message_queue.pop();
@@ -418,14 +418,14 @@ bool Node::is_ack_received(int node_id) {
 
 void Node::add_node_to_live_nodes(int node_id, const std::string& hostname) {
     long current_time = get_current_timestamp();
-    std::lock_guard<std::mutex> lock(live_nodes_mutex);
+    std::unique_lock<std::mutex> lock(live_nodes_mutex);
     live_nodes.push_back(MembershipListEntry(node_id, current_time, hostname, _port));
-    std::lock_guard<std::mutex> unlock(live_nodes_mutex);
+    lock.unlock();
     log_file << "Node " << node_id << " added to live_nodes at timestamp " << current_time << endl;
 }
 
 void Node::mark_node_failed(int failed_node_id) {
-    std::lock_guard<std::mutex> lock(live_nodes_mutex);
+    std::unique_lock<std::mutex> lock(live_nodes_mutex);
     // Remove from live_nodes
     live_nodes.erase(
         std::remove_if(live_nodes.begin(), live_nodes.end(),
@@ -434,7 +434,7 @@ void Node::mark_node_failed(int failed_node_id) {
             }),
         live_nodes.end()
     );
-    std::lock_guard<std::mutex> unlock(live_nodes_mutex);
+    lock.unlock();
     // Remove from suspected_nodes
     suspected_nodes.erase(failed_node_id);
     log_file << "Node: " << _node_id << " marking Node " << failed_node_id << " as failed and removing it from membership lists." << endl;
@@ -514,10 +514,10 @@ void Node::leave() {
             send_leave(hostname);
         }
     }
-    std::lock_guard<std::mutex> lock(live_nodes_mutex);
+    std::unique_lock<std::mutex> lock(live_nodes_mutex);
     // Remove all nodes from the live_nodes list
     live_nodes.clear();
-    std::lock_guard<std::mutex> unlock(live_nodes_mutex);
+    lock.unlock();
     log_file << "Node " << _node_id << " has cleared all live nodes and left the group." << endl;
 }
 
