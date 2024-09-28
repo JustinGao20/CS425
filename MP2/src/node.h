@@ -20,6 +20,7 @@
 #include <condition_variable>
 #include <algorithm>
 #include <random>
+#include <atomic>
 
 #include "UDP_sender.h"
 
