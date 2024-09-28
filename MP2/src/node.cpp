@@ -116,6 +116,7 @@ int Node::listen() {
         string received_message(buffer);
         // log_file << "Node: " << _node_id << " Received data: " << received_message << endl;
         if (stop_thread) {
+            live_nodes.clear();
             continue;
         }
         // Handle PING-REQ messages
@@ -273,6 +274,7 @@ int Node::ping_ack_loop() {
         std::unique_lock<std::mutex> lock(queue_mutex);
         message_queue.clear();
     }
+    live_nodes.clear();
     return 0;
 }
 
