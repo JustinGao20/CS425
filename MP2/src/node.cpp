@@ -31,9 +31,7 @@ int Node::join() {
             // If this node is the introducer (Node 1)
             long time = get_current_timestamp();
             string hostname = full_membership_list[_node_id];  // Access introducer's hostname
-            std::lock_guard<std::mutex> lock(live_nodes_mutex);
             live_nodes.push_back(MembershipListEntry(_node_id, time, hostname, _port));
-            std::lock_guard<std::mutex> unlock(live_nodes_mutex);
             log_file << "Node: " << _node_id << " joined as introducer." << endl;
             joined = true;
             return 0;
@@ -85,17 +83,13 @@ int Node::join() {
                     long timestamp = stol(node_info.substr(third_colon + 1));
                     if (!is_node_alive(node_id)) {
                         log_file << "Node: " << _node_id << " Adding Node " << node_id << " to live_nodes from received list." << endl;
-                        std::lock_guard<std::mutex> lock(live_nodes_mutex);
                         live_nodes.push_back(MembershipListEntry(node_id, timestamp, hostname, port));
-                        std::lock_guard<std::mutex> unlock(live_nodes_mutex);
                     }
                 }
 
                 // Add the current node to the live_nodes list
                 long time = get_current_timestamp();
-                std::lock_guard<std::mutex> lock(live_nodes_mutex);
                 live_nodes.push_back(MembershipListEntry(_node_id, time, full_membership_list[_node_id], _port));
-                std::lock_guard<std::mutex> unlock(live_nodes_mutex);
                 log_file << "Node: " << _node_id << " successfully joined and added itself to the live nodes list." << endl;
                 joined = true;
                 return 0;
