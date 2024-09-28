@@ -5,10 +5,10 @@ using namespace std;
 
 #define PORT 8080
 std::ofstream log_file;
-std::queue<std::string> message_queue;  // A queue for storing received messages
+std::queue<std::string> message_queue;  // queue for storing received messages
 std::mutex queue_mutex;                 // Mutex to protect access to the message queue
 std::condition_variable queue_cv;       // Condition variable to notify of new messages
-std::atomic<bool> stop_ping_ack_loop{false};
+std::atomic<bool> stop_thread{false};
 std::thread ping_ack_thread;
 
 // Initialize a node with node_id and port 
@@ -33,7 +33,6 @@ int Node::join() {
             live_nodes.push_back(MembershipListEntry(_node_id, time, hostname, _port));  // Add itself to live nodes
             log_file << "Node: " << _node_id << " joined as introducer." << endl;
             joined = true;
-            stop_ping_ack_loop = false;
             return 0;
         } else {
             // Send join request (PING) to Node 1 (the introducer)
@@ -41,9 +40,9 @@ int Node::join() {
             send_ping(host);
 
             // Wait for the ACK message from the introducer (Node 1)
-            std::unique_lock<std::mutex> lock(queue_mutex);
+            std::unique_lock<std::mutex> lock(queue_mutex); 
             bool received_ack = queue_cv.wait_for(lock, std::chrono::seconds(1), [] { 
-                return !message_queue.empty();  // Return true if message queue is not empty
+                return !message_queue.empty();
             });
             while (received_ack) {
                 string received_message = message_queue.front();
@@ -62,7 +61,6 @@ int Node::join() {
                     live_nodes.push_back(MembershipListEntry(_node_id, time, full_membership_list[_node_id], _port));
                     log_file << "Node: " << _node_id << " successfully joined and added itself to the live nodes list." << endl;
                     joined = true;
-                    stop_ping_ack_loop = false;
                     return 0;
                 }
             }
@@ -110,8 +108,10 @@ int Node::listen() {
         }
         buffer[n] = '\0';
         string received_message(buffer);
-        log_file << "Node: " << _node_id << " Received data: " << received_message << endl;
-
+        // log_file << "Node: " << _node_id << " Received data: " << received_message << endl;
+        if (stop_thread) {
+            continue;
+        }
         // Handle PING-REQ messages
         if (received_message.find("PING-REQ-") == 0) {
             if (!is_node_alive(_node_id)) {
@@ -197,23 +197,10 @@ int Node::listen() {
 
 // Main Ping-ack-loop
 int Node::ping_ack_loop() {
-    // Upon joining, send ping to all vm in full_membership_list
-    for (const auto& member : full_membership_list) {
-        int node_id = member.first;
-        const std::string& hostname = member.second;
-        if (node_id == _node_id) {
-            continue;
-        }
-        if (send_ping(hostname) < 0) {
-            cerr << "Node: " << _node_id << " Failed to send PING to Node " << node_id << " (" << hostname << ")" << endl;
-            continue;
-        }
-    }
-
-    while (!stop_ping_ack_loop) {
+    while (!stop_thread) {
         for (const auto& member : full_membership_list) {
             int target_node_id = member.first;
-            const std::string& target_hostname = member.second;
+            const string& target_hostname = member.second;
 
             if (target_node_id == _node_id) {
                 continue;
@@ -229,7 +216,7 @@ int Node::ping_ack_loop() {
             // Wait for an ACK from the target node (timeout 1 second)
             bool ack_received = false;
             {
-                std::unique_lock<std::mutex> lock(queue_mutex);
+                std::unique_lock<std::mutex> lock(queue_mutex); 
                 ack_received = queue_cv.wait_for(lock, std::chrono::seconds(1), [target_node_id, this]() {
                     while (!message_queue.empty()) {
                         string message = message_queue.front();
@@ -264,7 +251,7 @@ int Node::ping_ack_loop() {
                 bool indirect_ack_received = false;
                 {
                     std::unique_lock<std::mutex> lock(queue_mutex);
-                    indirect_ack_received = queue_cv.wait_for(lock, std::chrono::seconds(2), [target_node_id, this]() {
+                    indirect_ack_received = queue_cv.wait_for(lock, std::chrono::seconds(1), [target_node_id, this]() {
                         while (!message_queue.empty()) {
                             string message = message_queue.front();
                             message_queue.pop();
@@ -288,7 +275,6 @@ int Node::ping_ack_loop() {
                 }
             }
         }
-        // std::this_thread::sleep_for(std::chrono::seconds(1));
     }
     return 0;
 }
@@ -298,13 +284,14 @@ int Node::ping_ack_loop() {
 //-----------------------------Helper-----------------------------//
 //----------------------------------------------------------------//
 //----------------------------------------------------------------//
+
 int Node::send_ping(string hostname) { 
     UDP_Sender UDP;
     string message = "PING" + to_string(_node_id); 
     if (UDP.UDP_send(message, hostname, to_string(PORT)) < 0) {
         return -1;
     };
-    log_file << "Sent PING to host:" << hostname << endl;
+    // log_file << "Sent PING to host:" << hostname << endl;
     return 0;
 }
 
@@ -338,18 +325,6 @@ int Node::send_leave(string hostname) {
     };
     log_file << "Sent LEAVE to host:" << hostname << endl;
     return 0;
-}
-
-bool Node::is_ack_received(int node_id) {
-    std::lock_guard<std::mutex> lock(queue_mutex);
-    while (!message_queue.empty()) {
-        string message = message_queue.front();
-        message_queue.pop();
-        if (message.find("ACK" + std::to_string(node_id)) != string::npos) {
-            return true;
-        }
-    }
-    return false;
 }
 
 void Node::add_node_to_live_nodes(int node_id, const std::string& hostname) {
@@ -409,6 +384,7 @@ int Node::select_random_node(int target_node_id) {
     int selected_node = eligible_nodes[dist(gen)];
     return selected_node;
 }
+
 //----------------------------------------------------------------//
 //----------------------------------------------------------------//
 //-------------------------Command Helper-------------------------//
@@ -438,12 +414,9 @@ void Node::list_self() {
 
 void Node::leave() {
     log_file << "Node: " << _node_id << " voluntarily leaving the group." << endl;
-
+    live_nodes.clear();
     // Signal the Ping-Ack loop to stop
-    stop_ping_ack_loop = true;
-    if (ping_ack_thread.joinable()) {
-        ping_ack_thread.join();
-    }
+    stop_thread = true;
 
     // Send LEAVE message to all nodes in the membership list
     for (const auto& member : live_nodes) {
@@ -452,6 +425,10 @@ void Node::leave() {
         if (target_node_id != _node_id) {
             send_leave(hostname);
         }
+    }
+    
+    if (ping_ack_thread.joinable()) {
+        ping_ack_thread.join();
     }
 
     // Remove all nodes from the live_nodes list
@@ -512,11 +489,12 @@ void Node::command_loop() {
             list_self();
         } else if (command == "join") {
             if (!joined) {
+                stop_thread = false;
                 if (join() == 0) {
                     cout << "Successfully joined the group." << endl;
                     joined = true;
                     // Start the ping-ack loop in a separate thread after a successful join
-                    ping_ack_thread = std::thread(&Node::ping_ack_loop, this);
+                    std::thread ping_ack_thread(&Node::ping_ack_loop, this);
                     ping_ack_thread.detach();
                 } else {
                     cout << "Failed to join the group." << endl;
@@ -560,7 +538,6 @@ int main(int argc, char* argv[]) {
         std::cerr << "Error: Unable to open log file." << std::endl;
         return 1;
     }
-
     Node node(node_id, PORT);
 
     // Start the listener thread
@@ -569,6 +546,5 @@ int main(int argc, char* argv[]) {
 
     // Start command loop to accept user commands
     node.command_loop();
-
     return 0;
 }

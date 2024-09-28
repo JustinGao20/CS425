@@ -111,7 +111,6 @@ private:
     int send_leave(std::string hostname);
 
     // Utility functions
-    bool is_ack_received(int node_id);
     void add_node_to_live_nodes(int node_id, const std::string& hostname);
     void mark_node_failed(int failed_node_id);
     bool is_node_alive(int node_id);
