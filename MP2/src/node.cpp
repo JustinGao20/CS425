@@ -238,7 +238,7 @@ int Node::ping_ack_loop() {
                 }
             } else {
                 // No ACK received, send PING-REQ to random nodes if suspicion is enabled
-                if (suspicion_enabled) {
+                if (suspicion_enabled && is_node_alive(target_node_id)) {
                     log_file << "Node: " << _node_id << " No ACK received from Node " << target_node_id << ". Entering suspicion and sending PING-REQ to other nodes." << endl;
 
                     // Mark the target node as suspected
@@ -343,6 +343,13 @@ void Node::add_node_to_live_nodes(int node_id, const std::string& hostname) {
     long current_time = get_current_timestamp();
     live_nodes.push_back(MembershipListEntry(node_id, current_time, hostname, _port));
     log_file << "Node " << node_id << " added to live_nodes at timestamp " << current_time << endl;
+
+    // Remove the node from the suspected_nodes list if present
+    auto it = suspected_nodes.find(node_id);
+    if (it != suspected_nodes.end()) {
+        suspected_nodes.erase(it);
+        log_file << "Node " << node_id << " removed from suspected_nodes." << endl;
+    }
 }
 
 void Node::mark_node_failed(int failed_node_id) {
@@ -472,13 +479,13 @@ void Node::list_sus() {
     } else {
         cout << "Suspected nodes:" << endl;
         for (const auto& node : suspected_nodes) {
-            cout << "Node ID: " << node.first << " (since " << node.second << " ms)" << endl;
+            cout << "Node ID: " << node.first << " (" << node.second << " ms)" << endl;
         }
     }
 }
 
 void Node::enter_suspicion(int node_id) {
-    cout << "Node " << node_id << " is suspected of failure!" << endl;
+    log_file << "Node " << node_id << " is suspected of failure!" << endl;
     suspected_nodes[node_id] = get_current_timestamp();
 }
 
