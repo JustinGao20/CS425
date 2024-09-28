@@ -55,30 +55,10 @@ do
         git pull origin main
         cd ~
 
-        # copy test log files host - only needs to be done once
-        if [ ! -d \"$TEST_LOGS_REPO\" ]; then
-            echo \"Creating test log file repo on $HOST...\"
-            mkdir $TEST_LOGS_REPO
-        fi
-
-        cd $REPO_DIR/test
-        cp test_log${i}.log ../../../${TEST_LOGS_REPO}
-        cd ~
-
         # build and run server
         cd $REPO_DIR 
+        make clean
         make
-        PID=\$(lsof -t -i:$PORT)
-        if [ -z "\$PID" ]; then
-            echo "No process found running on port $PORT"
-        else
-            # Kill the process
-            kill -9 \$PID
-            echo "Process running on port has been killed"
-        fi
-        nohup ./server $PORT > server_output.log 2>&1 &
-        echo \"Server running\"
-        exit
     '"
     if [ $? -eq 0 ]; then
         echo "Commands executed successfully on $HOST."
