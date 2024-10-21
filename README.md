@@ -20,3 +20,14 @@ Group Member: Jiaye Wang (Jiayew3), Junjie Gao (Junjieg2)
 
 6. The total matching lines will be print on the terminal, while each VM's output result will be stored in VM{number}.output
 ```
+## How to Compile and run MP2
+```
+1. CD into the MP2 folder "MP2"
+
+2. Compile the code using "Make"
+
+3. Open each VM and run the node executable "node" using: ./node {node_id of the current VM}
+
+4. Type the command and the output result will be print onto the terminal of each VM
+```
+
