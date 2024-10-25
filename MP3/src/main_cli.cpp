@@ -115,7 +115,7 @@ int main(int argc, char* argv[]) {
     }
 
     // Create a node instance
-    Node* node = new Node(node_id, PORT + node_id, log_file, nullptr);
+    Node* node = new Node(node_id, PORT, log_file, nullptr);
 
     // Create a file_system instance
     file_system* fs = new file_system(node, node_id, log_file);
