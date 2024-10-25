@@ -5,9 +5,17 @@
 using namespace std;
 
 // Initialize a node with node_id and port 
-Node::Node(int node_id, int port, std::ofstream& log_file)
-    : _node_id(node_id), _port(std::to_string(port)), _log_file(log_file), fs() {
+Node::Node(int node_id, int port, std::ofstream& log_file, file_system* fs) : 
+    _node_id(node_id), 
+    _port(std::to_string(port)), 
+    _log_file(log_file), 
+    _fs(fs) {
     start_time = std::chrono::system_clock::now();
+}
+
+ // Assign the file_system pointer
+void Node::set_file_system(file_system* fs) {
+    _fs = fs;
 }
 
 // For a node to join the membership list
@@ -23,7 +31,7 @@ int Node::join() {
             long time = get_current_timestamp();
             string hostname = full_membership_list[_node_id];  // Access introducer's hostname
             live_nodes.push_back(MembershipListEntry(_node_id, time, hostname, _port));  // Add itself to live nodes
-            fs.add_server(hostname);
+            _fs->add_server(hostname, _node_id);
             _log_file << "Node: " << _node_id << " joined as introducer." << endl;
             joined = true;
             return 0;
@@ -50,11 +58,11 @@ int Node::join() {
                             // Add Node 1 (introducer) to the live_nodes list
                             long time = get_current_timestamp();
                             string hostname = full_membership_list[1];
-                            live_nodes.push_back(MembershipListEntry(1, time, hostname, "8080"));
-                            fs.add_server(hostname);
+                            live_nodes.push_back(MembershipListEntry(1, time, hostname, _port));
+                            _fs->add_server(hostname, 1);
                             // Add the current node (itself) to the live_nodes list
                             live_nodes.push_back(MembershipListEntry(_node_id, time, full_membership_list[_node_id], _port));
-                            fs.add_server(full_membership_list[_node_id]);
+                            _fs->add_server(full_membership_list[_node_id], _node_id);
                             _log_file << "Node: " << _node_id << " successfully joined and added itself to the live nodes list." << endl;
                             joined = true;
 
@@ -90,7 +98,7 @@ int Node::listen() {
     memset(&server_addr, 0, sizeof(server_addr));
     server_addr.sin_family = AF_INET;
     server_addr.sin_addr.s_addr = INADDR_ANY;
-    server_addr.sin_port = htons(PORT);
+    server_addr.sin_port = htons(std::stoi(_port));
 
     if (bind(sockfd, (const struct sockaddr *)&server_addr, sizeof(server_addr)) < 0) {
         // _log_file << "Node: " << _node_id << " Bind failed." << endl;
@@ -98,7 +106,7 @@ int Node::listen() {
         return -1;
     }
 
-    // _log_file << "Node: " << _node_id << " listening on port " << PORT << "..." << endl;
+    // _log_file << "Node: " << _node_id << " listening on port " << _port << "..." << endl;
 
     while (true) {
         int n = recvfrom(sockfd, buffer, sizeof(buffer) - 1, 0, nullptr, nullptr);
@@ -135,7 +143,7 @@ int Node::listen() {
                 // If the current node is the intermediary, forward message to target
                 string target_hostname = full_membership_list[target_node_id];
                 UDP_Sender UDP;
-                if (UDP.UDP_send(received_message, target_hostname, to_string(PORT)) < 0) {
+                if (UDP.UDP_send(received_message, target_hostname, _port) < 0) {
                     // _log_file << "Node: " << _node_id << " Failed to forward PING-REQ to target Node " << target_node_id << " for Node " << requester_node_id << endl;
                     continue;
                 };
@@ -154,7 +162,7 @@ int Node::listen() {
             string sender_hostname = full_membership_list[sender_node_id];
             if (!is_node_alive(sender_node_id)) {
                 add_node_to_live_nodes(sender_node_id, sender_hostname);
-                fs.add_server(sender_hostname);
+                _fs->add_server(sender_hostname, sender_node_id);
                 // _log_file << "Node: " << _node_id << " Added Node " << sender_node_id << " to live_nodes" << endl;
             }
             send_ack(sender_hostname);
@@ -178,7 +186,7 @@ int Node::listen() {
                 if (it != live_nodes.end()) {
                     live_nodes.erase(it, live_nodes.end());
                     suspected_nodes.erase(leaving_node_id);
-                    fs.delete_server(full_membership_list[leaving_node_id]);
+                    _fs->delete_server(full_membership_list[leaving_node_id]);
                 }
             }
             continue;
@@ -229,7 +237,7 @@ int Node::ping_ack_loop() {
         }
 
         // Poll for 2.5 second (time out)
-        for (int i = 0; i < 25; ++i) {
+        for (int i = 0; i < 40; ++i) {
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
             std::unique_lock<std::mutex> lock(queue_mutex);
@@ -259,7 +267,7 @@ int Node::ping_ack_loop() {
                 if (!is_node_alive(target_node_id)) {
                     // _log_file << "Node " << target_node_id << " joined, adding it to live_nodes." << endl;
                     add_node_to_live_nodes(target_node_id, full_membership_list[target_node_id]);
-                    fs.add_server(full_membership_list[target_node_id]);
+                    _fs->add_server(full_membership_list[target_node_id], target_node_id);
                 }
             } else {
                 nodes_without_ack.push_back(target_node_id);
@@ -281,7 +289,7 @@ void Node::handle_no_ack(const std::vector<int>& nodes_without_ack) {
 
     // Send PING-REQ for each node without an ACK
     for (int target_node_id : nodes_without_ack) {
-        const string& target_hostname = full_membership_list[target_node_id];
+        // const string& target_hostname = full_membership_list[target_node_id];
         if (suspicion_enabled && is_node_alive(target_node_id)) {
             // _log_file << "Node: " << _node_id << " No ACK received from Node " << target_node_id << ". Entering suspicion and sending PING-REQ to other nodes." << endl;
 
@@ -350,7 +358,7 @@ void Node::wait_for_indirect_acks(const std::vector<int>& nodes_ping_req_sent) {
             if (!is_node_alive(node_id)) {
                 // _log_file << "Node " << node_id << " rejoined, adding it to live_nodes." << endl;
                 add_node_to_live_nodes(node_id, full_membership_list[node_id]);
-                fs.add_server(full_membership_list[node_id]);
+                _fs->add_server(full_membership_list[node_id], node_id);
             }
         } else {
             // _log_file << "Node: " << _node_id << " No indirect ACK received from Node " << node_id << ". Marking Node " << node_id << " as failed." << endl;
@@ -368,7 +376,7 @@ void Node::wait_for_indirect_acks(const std::vector<int>& nodes_ping_req_sent) {
 int Node::send_ping(string hostname) { 
     UDP_Sender UDP;
     string message = "PING" + to_string(_node_id); 
-    if (UDP.UDP_send(message, hostname, to_string(PORT)) < 0) {
+    if (UDP.UDP_send(message, hostname, _port) < 0) {
         return -1;
     };
     // _log_file << "Sent PING to host:" << hostname << endl;
@@ -379,7 +387,7 @@ int Node::send_ping_req(int target_node_id, int intermediary_node_id) {
     string message = "PING-REQ-" + to_string(_node_id) + "-" + to_string(target_node_id);
     string intermediary_hostname = full_membership_list[intermediary_node_id];
     UDP_Sender UDP;
-    if (UDP.UDP_send(message, intermediary_hostname, to_string(PORT)) < 0) {
+    if (UDP.UDP_send(message, intermediary_hostname, _port) < 0) {
         // _log_file << "Failed to send PING-REQ to intermediary Node " << intermediary_node_id << " for target Node " << target_node_id << endl;
         return -1;
     }
@@ -390,7 +398,7 @@ int Node::send_ping_req(int target_node_id, int intermediary_node_id) {
 int Node::send_ack(string hostname) { 
     UDP_Sender UDP;
     string message = "ACK" + to_string(_node_id);
-    if (UDP.UDP_send(message, hostname, to_string(PORT)) < 0) {
+    if (UDP.UDP_send(message, hostname, _port) < 0) {
         return -1;
     };
     // _log_file << "Sent ACK to host: " << hostname << endl;
@@ -400,7 +408,7 @@ int Node::send_ack(string hostname) {
 int Node::send_leave(string hostname) { 
     UDP_Sender UDP;
     string message = "LEAVE" + to_string(_node_id); 
-    if (UDP.UDP_send(message, hostname, to_string(PORT)) < 0) {
+    if (UDP.UDP_send(message, hostname, _port) < 0) {
         return -1;
     };
     // _log_file << "Sent LEAVE to host:" << hostname << endl;
@@ -433,7 +441,7 @@ void Node::mark_node_failed(int failed_node_id) {
         live_nodes.erase(it);
 
         // Call delete_server since node_id was found in live_nodes
-        fs.delete_server(full_membership_list[failed_node_id]);
+        _fs->delete_server(full_membership_list[failed_node_id]);
 
         // Log the removal
         // _log_file << "Node: " << _node_id << " marking Node " << failed_node_id << " as failed and removing it from membership lists." << endl;
@@ -509,7 +517,7 @@ void Node::list_self() {
 void Node::leave() {
     _log_file << "Node: " << _node_id << " leave the group." << endl;
     for (const auto& member : live_nodes) {
-        fs.delete_server(full_membership_list[member.node_id]);
+        _fs->delete_server(full_membership_list[member.node_id]);
     }
     live_nodes.clear();
     // Signal the Ping-Ack loop to stop

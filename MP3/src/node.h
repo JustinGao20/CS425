@@ -42,10 +42,14 @@ struct MembershipListEntry {
 class Node {
 public:
     // Constructor to initialize the node with its ID and port
-    Node(int node_id, int port, std::ofstream& log_file);
+    Node(int node_id, int port, std::ofstream& log_file, file_system* fs);
 
     // Membership list containing live nodes
     std::vector<MembershipListEntry> live_nodes;
+
+
+    // setter for _fs
+    void set_file_system(file_system* fs);
 
     // Method to join the membership list
     int join();
@@ -87,10 +91,10 @@ private:
     std::thread ping_ack_thread;
 
     // Node information
-    file_system fs;
     int _node_id;                 // Node's ID
     std::string _port;            // Node's port
     std::ofstream& _log_file;
+    file_system* _fs;
     std::chrono::time_point<std::chrono::system_clock> start_time;  // Start time of the node
 
     // Full list of VMs (node IDs mapped to hostnames)

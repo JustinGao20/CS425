@@ -1,24 +1,31 @@
 #include "file_system.h"
+#include "TCP_server.h"
+#include "TCP_client.h"
+#include "node.h" 
 
 using namespace std;
 
-file_system::file_system() {
-    cout << "File system initialized." << endl;
+file_system::file_system(Node* node, int node_id) : _node(node), _node_id(node_id) {
+    int port = 8080 + _node_id;  // Each node listens on a different port
+    auto server = new TCP_Server(port);
+    std::thread server_thread(&TCP_Server::start, server);
+    server_thread.detach();
 }
 
 // Add a server to the ring
-void file_system::add_server(string host_name) {
+void file_system::add_server(string host_name, int node_id) {
     // servers[hash_function(host_name)] = host_name;
         // Compute the hash value of the host name
     int new_hash = hash_function(host_name);
-    servers[new_hash] = host_name;
-    std::cout << "Server " << servers[new_hash] << new_hash << std::endl;
+    servers[new_hash] = std::make_pair(host_name, node_id);
+    std::cout << "Server " << servers[new_hash].second << " added with hash: " << new_hash << std::endl;
 }
 
 // Remove a server from the ring
 void file_system::delete_server(string host_name) {
     // uint hash_value = Server::hash_function(server_id);
-    // servers.erase(hash_value);
+    int hash_value = hash_function(host_name); 
+    servers.erase(hash_value);
     cout << "delete server" << endl;
 }
 
@@ -33,41 +40,126 @@ int file_system::hash_function(const string& key) {
     return hash_value % RING_SIZE;
 }
 
-// Get the list of servers (for membership protocol)
-// vector<Server> get_servers() const {
-//     vector<Server> server_list;
-//         for (const auto& entry : servers) {
-//             server_list.push_back(entry.second);
-//         }
-//     return server_list;
-// }
+// Find the successor servers for a given hash ID
+vector<int> file_system::get_successor_servers(int hash_value) const {
+    vector<int> successors;
 
-// // Find the successor servers for a given key (filename)
-// vector<Server> get_successor_servers(const string& key) const {
-//     vector<Server> successors;
-//         if (servers.empty()) {
-//             return successors;
-//         }
+    // Check if the servers map is empty
+    if (servers.empty()) {
+        return successors;
+    }
 
-//         uint hash_value = Server::hash_function(key);
+    // Find the first server whose hash_value is greater than or equal to the given hash_value
+    auto it = servers.lower_bound(hash_value);
 
-//         // Find the first server whose hash_value is >= key's hash_value
-//         auto it = servers.lower_bound(hash_value);
+    // Wrap around if necessary
+    if (it == servers.end()) {
+        it = servers.begin();
+    }
 
-//         // Wrap around if necessary
-//         if (it == servers.end()) {
-//             it = servers.begin();
-//         }
+    // Collect the next REPLICATION_FACTOR servers' hashed IDs
+    for (int i = 0; i < REPLICATION_FACTOR; ++i) {
+        successors.push_back(it->first);  // Add the server hash
+        ++it;
 
-//         // Collect the next REPLICATION_FACTOR servers
-//         for (uint i = 0; i < REPLICATION_FACTOR; ++i) {
-//             successors.push_back(it->second);
-//             ++it;
-//             if (it == servers.end()) {
-//                 it = servers.begin();
-//             }
-//     }
+        // If the iterator reaches the end, wrap around to the beginning
+        if (it == servers.end()) {
+            it = servers.begin();
+        }
+    }
+    return successors;
+}
 
-//     return successors;
-// }
 
+// File creation on HyDFS with TCP
+bool file_system::create_file(const string& localfilename, const string& HyDFSfilename) {
+    int hash_value = hash_function(HyDFSfilename);
+    vector<int> successors = get_successor_servers(hash_value);
+
+    // Check if the file already exists on any successor server
+    for (const int& server_hash : successors) {
+        string hostname = servers[server_hash].first;
+        int node_id = servers[server_hash].second;
+        int port = 8080 + node_id;
+
+        TCP_Client client(hostname, port);
+        if (client.check_file_exists(HyDFSfilename)) {
+            // File already exists
+            cout << "File " << HyDFSfilename << " already exists on server: " << server_hash << endl;
+            return false;
+        }
+    }
+
+    // Send the file to each successor server
+    for (const int& server_hash : successors) {
+        string hostname = servers[server_hash].first;
+        int node_id = servers[server_hash].second;
+        int port = 8080 + node_id;
+
+        TCP_Client client(hostname, port);
+        if (client.send_file(localfilename, HyDFSfilename)) {
+            cout << "File " << HyDFSfilename << " successfully sent to server: " << server_hash << endl;
+        } else {
+            cerr << "Failed to send file " << HyDFSfilename << " to server: " << server_hash << endl;
+        }
+    }
+
+    return true;
+}
+
+// File retrieval from HyDFS via TCP
+bool file_system::get_file(const string& HyDFSfilename, const string& localfilename) {
+    int hash_value = hash_function(HyDFSfilename);
+    vector<int> successors = get_successor_servers(hash_value);
+
+    // for (const int& server_hash : successors) {
+    //     string hostname = servers[server_hash];
+    //     int port = 8080 + server_hash;
+
+    //     // Request the file from the successor node via TCP
+    //     TCP_Client client(hostname, port);
+    //     if (client.get_file(HyDFSfilename, localfilename)) {
+    //         cout << "File " << HyDFSfilename << " retrieved from server: " << server_hash << endl;
+    //         return true;
+    //     }
+    // }
+
+    // cout << "File " << HyDFSfilename << " not found on any replica servers." << endl;
+    return false;
+}
+
+// Append to a file on HyDFS via TCP
+bool file_system::append_file(const string& localfilename, const string& HyDFSfilename) {
+    int hash_value = hash_function(HyDFSfilename);
+    vector<int> successors = get_successor_servers(hash_value);
+
+    // ifstream local_file(localfilename, ios::binary);
+    // if (!local_file.is_open()) {
+    //     cerr << "Failed to open local file: " << localfilename << endl;
+    //     return false;
+    // }
+
+    // stringstream buffer;
+    // buffer << local_file.rdbuf();
+    // string append_content = buffer.str();
+
+    // bool found = false;
+    // for (const int& server_hash : successors) {
+    //     string hostname = servers[server_hash];
+    //     int port = 8080 + server_hash;
+
+    //     // Append the file to the successor node via TCP
+    //     TCP_Client client(hostname, port);
+    //     if (client.append_file(localfilename, HyDFSfilename)) {
+    //         cout << "Appended to file " << HyDFSfilename << " on server: " << server_hash << endl;
+    //         found = true;
+    //     }
+    // }
+
+    // if (!found) {
+    //     cerr << "File " << HyDFSfilename << " not found for appending." << endl;
+    //     return false;
+    // }
+
+    return true;
+}

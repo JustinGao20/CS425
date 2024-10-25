@@ -1,0 +1,25 @@
+#ifndef TCP_SERVER_H
+#define TCP_SERVER_H
+
+#include <iostream>
+#include <thread>
+#include <netinet/in.h>
+
+class TCP_Server {
+public:
+    TCP_Server(int port);
+    void start(); // Starts the server
+    void stop();  // Stops the server
+
+private:
+    int server_fd, new_socket;
+    struct sockaddr_in address;
+    int addrlen = sizeof(address);
+    bool running = true;  // Control variable to gracefully stop the server
+
+    // Function to handle individual client connections
+    int handle_client(int client_socket);
+    bool file_exists(const std::string& filename);
+};
+
+#endif // TCP_SERVER_H

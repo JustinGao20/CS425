@@ -14,23 +14,37 @@
 
 using namespace std;
 
+class Node;
+
 class file_system {
 public:
-    file_system();
+    file_system(Node* node, int node_id);
 
     // Add a server to the ring
-    void add_server(string host_name);
+    void add_server(string host_name, int node_id);
 
     // delete a server from the ring
     void delete_server(string host_name);
 
-    // // Replace the hash_function in Server class
+    // Consistent Hashing
     int hash_function(const string& key);
 
+    //Find the successors for Replication
+    vector<int> get_successor_servers(int hash_value) const;
+
+    // File operations
+    bool create_file(const string& localfilename, const string& HyDFSfilename);
+
+    bool get_file(const string& HyDFSfilename, const string& localfilename);
+    
+    bool append_file(const string& localfilename, const string& HyDFSfilename);
+
 private:
-    //
-    unordered_map<int, string> servers; // Map of hash values to servers
-    unsigned int RING_SIZE = 1 << 10; // Example ring size (0 to 65535)
+    Node* _node;
+    int _node_id;
+    //Used to keep track the locations of the servers
+    map<int, pair<string, int>> servers; // Map of hash values to servers
+    unsigned int RING_SIZE = (1 << 10) - 1; // Example ring size (0 to 1023)
     const int REPLICATION_FACTOR = 3; // Number of replicas
 };
 

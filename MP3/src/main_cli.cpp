@@ -41,6 +41,53 @@ void Node::command_loop() {
             status_sus();
         } else if (command == "list_sus") {
             list_sus();
+        } else if (command.rfind("create ", 0) == 0) {
+            // Create command format: create <localfilename> <HyDFSfilename>
+            std::istringstream iss(command);
+            std::string localfilename, HyDFSfilename;
+            iss >> command >> localfilename >> HyDFSfilename; // Extract filenames
+            if (localfilename.empty() || HyDFSfilename.empty()) {
+                std::cout << "Usage: create <localfilename> <HyDFSfilename>" << std::endl;
+            } else {
+                bool success = _fs->create_file(localfilename, HyDFSfilename);
+                if (success) {
+                    std::cout << "File " << HyDFSfilename << " created successfully from " << localfilename << "." << std::endl;
+                } else {
+                    std::cout << "Failed to create file " << HyDFSfilename << "." << std::endl;
+                }
+            }
+        } else if (command.rfind("get ", 0) == 0) {
+            // Get command format: get <HyDFSfilename> <localfilename>
+            std::istringstream iss(command);
+            std::string HyDFSfilename, localfilename;
+            iss >> command >> HyDFSfilename >> localfilename; // Extract filenames
+
+            if (HyDFSfilename.empty() || localfilename.empty()) {
+                std::cout << "Usage: get <HyDFSfilename> <localfilename>" << std::endl;
+            } else {
+                bool success = _fs->get_file(HyDFSfilename, localfilename);
+                if (success) {
+                    log_file << "File " << HyDFSfilename << " retrieved successfully to " << localfilename << "." << std::endl;
+                } else {
+                    log_file << "Failed to retrieve file " << HyDFSfilename << "." << std::endl;
+                }
+            }
+        } else if (command.rfind("append ", 0) == 0) {
+            // Append command format: append <localfilename> <HyDFSfilename>
+            std::istringstream iss(command);
+            std::string localfilename, HyDFSfilename;
+            iss >> command >> localfilename >> HyDFSfilename; // Extract filenames
+
+            if (localfilename.empty() || HyDFSfilename.empty()) {
+                std::cout << "Usage: append <localfilename> <HyDFSfilename>" << std::endl;
+            } else {
+                bool success = _fs->append_file(localfilename, HyDFSfilename);
+                if (success) {
+                    log_file << "File " << localfilename << " appended successfully to " << HyDFSfilename << "." << std::endl;
+                } else {
+                    log_file << "Failed to append file " << localfilename << " to " << HyDFSfilename << "." << std::endl;
+                }
+            }
         } else if (command == "exit") {
             break;
         } else {
@@ -68,14 +115,19 @@ int main(int argc, char* argv[]) {
     }
 
     // Create a node instance
-    Node node(node_id, PORT, log_file);
+    Node* node = new Node(node_id, PORT + node_id, log_file, nullptr);
+
+    // Create a file_system instance
+    file_system* fs = new file_system(node, node_id);
+
+    node->set_file_system(fs);
 
     // Start the listener thread for incoming messages
-    std::thread listener_thread(&Node::listen, &node);
+    std::thread listener_thread(&Node::listen, node);
     listener_thread.detach();
 
     // Start command loop for user interaction
-    node.command_loop();
+    node->command_loop();
 
     return 0;
 }

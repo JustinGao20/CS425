@@ -1,0 +1,22 @@
+#ifndef TCP_CLIENT_H
+#define TCP_CLIENT_H
+
+#include <iostream>
+#include <netinet/in.h>
+#include <unistd.h>
+#include <string>
+#include <fstream>
+#include <cstring>
+#include <arpa/inet.h>
+
+class TCP_Client {
+public:
+    TCP_Client(const std::string& hostname, int port);
+    int send_file(const std::string& localfilename, const std::string& HyDFSfilename);  // Send a file to the server
+    int check_file_exists(const std::string& filename); // Check if a file exits on the server
+private:
+    int sockfd;
+    struct sockaddr_in server_addr;
+};
+
+#endif // TCP_CLIENT_H
