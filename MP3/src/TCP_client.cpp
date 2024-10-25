@@ -36,9 +36,9 @@ int TCP_Client::check_file_exists(const std::string& filename) {
 
     std::string response_str(response);
     if (response_str == "EXISTS") {
-        return 0;  // File exists on the server
+        return -1;  // File exists on the server
     }
-    return -1;  // File does not exist
+    return 0;  // File does not exist
 }
 
 int TCP_Client::send_file(const std::string& localfilename, const std::string& HyDFSfilename) {
@@ -74,7 +74,6 @@ int TCP_Client::send_file(const std::string& localfilename, const std::string& H
             return -1;
         }
     }
-
     std::cout << "File transfer complete." << std::endl;
     file.close();
     return 0;

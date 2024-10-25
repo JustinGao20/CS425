@@ -49,11 +49,11 @@ void Node::command_loop() {
             if (localfilename.empty() || HyDFSfilename.empty()) {
                 std::cout << "Usage: create <localfilename> <HyDFSfilename>" << std::endl;
             } else {
-                bool success = _fs->create_file(localfilename, HyDFSfilename);
-                if (success) {
+                if (_fs->create_file(localfilename, HyDFSfilename) < 0) {
+                    std::cout << "Failed to create file " << HyDFSfilename << "." << std::endl;
                     std::cout << "File " << HyDFSfilename << " created successfully from " << localfilename << "." << std::endl;
                 } else {
-                    std::cout << "Failed to create file " << HyDFSfilename << "." << std::endl;
+                    std::cout << "File " << HyDFSfilename << " created successfully from " << localfilename << "." << std::endl;
                 }
             }
         } else if (command.rfind("get ", 0) == 0) {
@@ -118,7 +118,7 @@ int main(int argc, char* argv[]) {
     Node* node = new Node(node_id, PORT + node_id, log_file, nullptr);
 
     // Create a file_system instance
-    file_system* fs = new file_system(node, node_id);
+    file_system* fs = new file_system(node, node_id, log_file);
 
     node->set_file_system(fs);
 

@@ -18,7 +18,7 @@ class Node;
 
 class file_system {
 public:
-    file_system(Node* node, int node_id);
+    file_system(Node* node, int node_id, std::ofstream& log_file);
 
     // Add a server to the ring
     void add_server(string host_name, int node_id);
@@ -33,15 +33,16 @@ public:
     vector<int> get_successor_servers(int hash_value) const;
 
     // File operations
-    bool create_file(const string& localfilename, const string& HyDFSfilename);
+    int create_file(const string& localfilename, const string& HyDFSfilename);
 
-    bool get_file(const string& HyDFSfilename, const string& localfilename);
+    int get_file(const string& HyDFSfilename, const string& localfilename);
     
-    bool append_file(const string& localfilename, const string& HyDFSfilename);
+    int append_file(const string& localfilename, const string& HyDFSfilename);
 
 private:
     Node* _node;
     int _node_id;
+    std::ofstream& _log_file;
     //Used to keep track the locations of the servers
     map<int, pair<string, int>> servers; // Map of hash values to servers
     unsigned int RING_SIZE = (1 << 10) - 1; // Example ring size (0 to 1023)
