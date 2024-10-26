@@ -26,7 +26,7 @@ void file_system::add_server(string host_name, int node_id) {
 void file_system::delete_server(string host_name) {
     int hash_value = hash_function(host_name); 
     servers.erase(hash_value);
-    _log_file << "delete server" << servers[hash_value].second << endl;
+    _log_file << "delete server: " << servers[hash_value].second << endl;
 }
 
 int file_system::hash_function(const string& key) {
@@ -84,7 +84,7 @@ int file_system::create_file(const string& localfilename, const string& HyDFSfil
             // place holder
 
             ////////////////////////////////////////////////////////////////
-            return 0;
+            continue;
         } 
         int port = 8080 + node_id;
 
@@ -101,7 +101,12 @@ int file_system::create_file(const string& localfilename, const string& HyDFSfil
         string hostname = servers[server_hash].first;
         int node_id = servers[server_hash].second;
         int port = 8080 + node_id;
+        if (node_id == _node_id) {
+            // place holder
 
+            ////////////////////////////////////////////////////////////////
+            continue;
+        } 
         TCP_Client client(hostname, port);
         if (client.send_file(localfilename, HyDFSfilename) < 0) {
             _log_file << "Failed to send file " << HyDFSfilename << " to server: " << server_hash << endl;

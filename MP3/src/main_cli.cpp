@@ -51,7 +51,6 @@ void Node::command_loop() {
             } else {
                 if (_fs->create_file(localfilename, HyDFSfilename) < 0) {
                     std::cout << "Failed to create file " << HyDFSfilename << "." << std::endl;
-                    std::cout << "File " << HyDFSfilename << " created successfully from " << localfilename << "." << std::endl;
                 } else {
                     std::cout << "File " << HyDFSfilename << " created successfully from " << localfilename << "." << std::endl;
                 }
