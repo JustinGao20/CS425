@@ -24,9 +24,9 @@ void file_system::add_server(string host_name, int node_id) {
 
 // Remove a server from the ring
 void file_system::delete_server(string host_name) {
-    int hash_value = hash_function(host_name); 
+    int hash_value = hash_function(host_name);
+    _log_file << "delete server: " << servers[hash_value].second << endl; 
     servers.erase(hash_value);
-    _log_file << "delete server: " << servers[hash_value].second << endl;
 }
 
 int file_system::hash_function(const string& key) {

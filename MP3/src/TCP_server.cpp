@@ -84,7 +84,7 @@ int TCP_Server::handle_client(int client_socket) {
                 return -1;
             }
             if (bytes_read == 0) {
-                break;  // Client closed the connection
+                break;
             }
 
             // Check if we've received the EOF signal
@@ -96,7 +96,6 @@ int TCP_Server::handle_client(int client_socket) {
             }
             output_file.write(buffer, bytes_read);  // Write data to the file
         }
-
         std::cout << "File transfer complete: " << filename << std::endl;
         output_file.close();
     } else {

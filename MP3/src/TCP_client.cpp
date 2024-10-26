@@ -77,7 +77,10 @@ int TCP_Client::send_file(const std::string& localfilename, const std::string& H
             bytes_left -= bytes_sent;
         }
     }
-
+    // Send an EOF signal after the file is sent
+    std::string eof_signal = "EOF";
+    send(sockfd, eof_signal.c_str(), eof_signal.size(), 0);
+    
     std::cout << "File transfer complete." << std::endl;
     file.close();
     return 0;
