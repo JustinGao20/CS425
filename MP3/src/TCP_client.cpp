@@ -42,38 +42,42 @@ int TCP_Client::check_file_exists(const std::string& filename) {
 }
 
 int TCP_Client::send_file(const std::string& localfilename, const std::string& HyDFSfilename) {
-    // Open the file and send its content
+    // Open the file in binary mode
     std::ifstream file(localfilename, std::ios::binary);
     if (!file.is_open()) {
-        std::cout << "Can not open file: " << localfilename << std::endl;
+        std::cerr << "Cannot open file: " << localfilename << std::endl;
         return -1;
     }
 
-    // Send the file name first
+    // Prepare and send the file name
     std::string file_request = "FILENAME " + HyDFSfilename + "\n";
     if (send(sockfd, file_request.c_str(), file_request.size(), 0) < 0) {
         perror("Failed to send file name");
+        file.close();
         return -1;
     }
     std::cout << "Sent file name: " << HyDFSfilename << std::endl;
 
+    // Buffer for file data
     char buffer[1024];
-    while (file.read(buffer, sizeof(buffer))) {
-        if (send(sockfd, buffer, sizeof(buffer), 0) < 0) {
-            perror("Failed to send file content");
-            file.close();
-            return -1;
+    ssize_t bytes_sent, bytes_left;
+    while (file.read(buffer, sizeof(buffer)) || file.gcount() > 0) {
+        bytes_left = file.gcount();
+        char* buffer_ptr = buffer;
+
+        // Ensure entire buffer is sent
+        while (bytes_left > 0) {
+            bytes_sent = send(sockfd, buffer_ptr, bytes_left, 0);
+            if (bytes_sent < 0) {
+                perror("Failed to send file content");
+                file.close();
+                return -1;
+            }
+            buffer_ptr += bytes_sent;
+            bytes_left -= bytes_sent;
         }
     }
 
-    // Handle any remaining bytes
-    if (file.gcount() > 0) {
-        if (send(sockfd, buffer, file.gcount(), 0) < 0) {
-            perror("Failed to send remaining file content");
-            file.close();
-            return -1;
-        }
-    }
     std::cout << "File transfer complete." << std::endl;
     file.close();
     return 0;
