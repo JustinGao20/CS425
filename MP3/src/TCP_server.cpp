@@ -51,7 +51,19 @@ void TCP_Server::start() {
 }
 
 int TCP_Server::handle_client(int client_socket) {
+    const std::string directory = "HyDFS"; // Directory where files will be stored
     char buffer[1024] = {0};
+
+    // Create the directory if it doesn't exist
+    struct stat info;
+    if (stat(directory.c_str(), &info) != 0) {
+        // Directory does not exist, so create it
+        if (mkdir(directory.c_str(), 0777) != 0) {
+            std::cerr << "Error creating directory: " << directory << std::endl;
+            close(client_socket);
+            return -1;
+        }
+    }
 
     // First, receive the file name
     int bytes_read = read(client_socket, buffer, sizeof(buffer));
@@ -67,9 +79,12 @@ int TCP_Server::handle_client(int client_socket) {
         filename = filename.substr(0, filename.find('\n'));  
         std::cout << "Receiving file: " << filename << std::endl;
 
-        std::ofstream output_file(filename, std::ios::binary);
+        // Construct the full file path using the directory
+        std::string full_path = directory + "/" + filename;
+
+        std::ofstream output_file(full_path, std::ios::binary);
         if (!output_file.is_open()) {
-            std::cerr << "Error opening file for writing: " << filename << std::endl;
+            std::cerr << "Error opening file for writing: " << full_path << std::endl;
             close(client_socket);
             return -1;
         }
@@ -96,7 +111,7 @@ int TCP_Server::handle_client(int client_socket) {
             }
             output_file.write(buffer, bytes_read);  // Write data to the file
         }
-        std::cout << "File transfer complete: " << filename << std::endl;
+        std::cout << "File transfer complete: " << full_path << std::endl;
         output_file.close();
     } else {
         std::cerr << "Unknown request received" << std::endl;

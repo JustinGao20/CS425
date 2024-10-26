@@ -4,6 +4,8 @@
 #include <iostream>
 #include <thread>
 #include <netinet/in.h>
+#include <sys/stat.h>  // For creating directories
+#include <sys/types.h> // For directory operations
 
 class TCP_Server {
 public:
