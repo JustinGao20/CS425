@@ -71,7 +71,7 @@ int TCP_Server::handle_client(int client_socket) {
     if (request.find("CHECK") == 0) {
         // Handle file existence check
         std::string filename = request.substr(6);  // Extract the filename from the request
-        if (file_exists(filename)) {
+        if (file_exists(directory + "/" + filename)) {
             std::string response = "EXISTS";
             send(client_socket, response.c_str(), response.size(), 0);
         } else {
@@ -105,8 +105,7 @@ int TCP_Server::handle_client(int client_socket) {
             if (bytes_read == 0) {
                 break;
             }
-
-            // Check if we've received the EOF signal
+            // Check if already received the EOF signal
             std::string data(buffer, bytes_read);
             if (data.find("EOF") != std::string::npos) {
                 data = data.substr(0, data.find("EOF"));  // Remove EOF from data
@@ -120,7 +119,6 @@ int TCP_Server::handle_client(int client_socket) {
     } else {
         std::cerr << "Unknown request received" << std::endl;
     }
-
     close(client_socket);
     return 0;
 }
