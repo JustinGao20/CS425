@@ -57,8 +57,11 @@ vector<int> file_system::get_successor_servers(int hash_value) const {
         it = servers.begin();
     }
 
-    // Collect the next REPLICATION_FACTOR servers' hashed IDs
-    for (int i = 0; i < REPLICATION_FACTOR; ++i) {
+    // Determine the number of replicas to collect
+    int replicas_to_collect = std::min(REPLICATION_FACTOR, static_cast<int>(servers.size()));
+
+    // Collect the required number of successor servers' hashed IDs
+    for (int i = 0; i < replicas_to_collect; ++i) {
         successors.push_back(it->first);
         ++it;
 
@@ -67,6 +70,7 @@ vector<int> file_system::get_successor_servers(int hash_value) const {
             it = servers.begin();
         }
     }
+
     return successors;
 }
 
