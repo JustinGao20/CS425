@@ -112,7 +112,7 @@ private:
     };
 
     // Suspicion status and suspected nodes list
-    bool suspicion_enabled = false;
+    bool suspicion_enabled = True;
     std::unordered_map<int, long> suspected_nodes;
 
     // Communication helper methods
