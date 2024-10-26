@@ -4,6 +4,12 @@
 #include <cstring>
 
 TCP_Server::TCP_Server(int port) {
+    // Create the directory if it doesn't exist
+    struct stat info;
+    if (stat(directory.c_str(), &info) != 0) {
+        mkdir(directory.c_str(), 0777);
+    }
+
     server_fd = socket(AF_INET, SOCK_STREAM, 0);
     if (server_fd == 0) {
         perror("Socket failed");
@@ -51,19 +57,7 @@ void TCP_Server::start() {
 }
 
 int TCP_Server::handle_client(int client_socket) {
-    const std::string directory = "HyDFS"; // Directory where files will be stored
     char buffer[1024] = {0};
-
-    // Create the directory if it doesn't exist
-    struct stat info;
-    if (stat(directory.c_str(), &info) != 0) {
-        // Directory does not exist, so create it
-        if (mkdir(directory.c_str(), 0777) != 0) {
-            std::cerr << "Error creating directory: " << directory << std::endl;
-            close(client_socket);
-            return -1;
-        }
-    }
 
     // First, receive the file name
     int bytes_read = read(client_socket, buffer, sizeof(buffer));
@@ -74,7 +68,17 @@ int TCP_Server::handle_client(int client_socket) {
     }
 
     std::string request(buffer, bytes_read);
-    if (request.find("FILENAME") == 0) {
+    if (request.find("CHECK") == 0) {
+        // Handle file existence check
+        std::string filename = request.substr(6);  // Extract the filename from the request
+        if (file_exists(filename)) {
+            std::string response = "EXISTS";
+            send(client_socket, response.c_str(), response.size(), 0);
+        } else {
+            std::string response = "NOT_FOUND";
+            send(client_socket, response.c_str(), response.size(), 0);
+        }
+    } else if (request.find("FILENAME") == 0) {
         std::string filename = request.substr(9);  
         filename = filename.substr(0, filename.find('\n'));  
         std::cout << "Receiving file: " << filename << std::endl;

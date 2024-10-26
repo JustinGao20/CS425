@@ -14,6 +14,7 @@ public:
     void stop();  // Stops the server
 
 private:
+    const std::string directory = "HyDFS"; // Directory where files will be stored
     int server_fd, new_socket;
     struct sockaddr_in address;
     int addrlen = sizeof(address);
