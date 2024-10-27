@@ -58,24 +58,16 @@ void TCP_Server::start() {
 
 int TCP_Server::handle_client(int client_socket) {
     char buffer[1024] = {0};
-    std::string request;
 
-    // Read the full header (FILENAME and SIZE)
-    while (true) {
-        int bytes_read = read(client_socket, buffer, sizeof(buffer));
-        if (bytes_read <= 0) {
-            std::cerr << "Error reading from client socket or connection closed" << std::endl;
-            close(client_socket);
-            return -1;
-        }
-        request.append(buffer, bytes_read);
-
-        // Check if we've received the complete header (look for newline)
-        if (request.find('\n') != std::string::npos) {
-            break;
-        }
+    // First, receive the file name
+    int bytes_read = read(client_socket, buffer, sizeof(buffer));
+    if (bytes_read <= 0) {
+        std::cerr << "Error reading from client socket" << std::endl;
+        close(client_socket);
+        return -1;
     }
 
+    std::string request(buffer, bytes_read);
     if (request.find("CHECK") == 0) {
         // Handle file existence check
         std::string filename = request.substr(6);  // Extract the filename from the request
@@ -103,7 +95,7 @@ int TCP_Server::handle_client(int client_socket) {
 
         std::streamsize total_bytes_received = 0;
         while (total_bytes_received < filesize) {
-            int bytes_read = read(client_socket, buffer, sizeof(buffer));
+            bytes_read = read(client_socket, buffer, sizeof(buffer));
             if (bytes_read < 0) {
                 std::cerr << "Error reading file content from client socket" << std::endl;
                 output_file.close();
@@ -119,7 +111,7 @@ int TCP_Server::handle_client(int client_socket) {
     }
     close(client_socket);
     return 0;
-}
+} 
 
 bool TCP_Server::file_exists(const std::string& filename) {
     std::ifstream file(filename);
