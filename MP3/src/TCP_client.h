@@ -11,13 +11,14 @@
 
 class TCP_Client {
 public:
-    TCP_Client(const std::string& hostname, int port);
+    TCP_Client(const std::string& hostname, int port, std::ofstream& log_file);
     ~TCP_Client();
     int send_file(const std::string& localfilename, const std::string& HyDFSfilename);
     int get_file(const std::string& HyDFSfilename, const std::string& localfilename); 
     int check_file_exists(const std::string& filename);
     void close_connection();
 private:
+    std::ofstream& _log_file;
     int sockfd;
     struct sockaddr_in server_addr;
 };

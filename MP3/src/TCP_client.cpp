@@ -1,7 +1,8 @@
 #include "TCP_client.h"
 #include "addr_util.h"
 
-TCP_Client::TCP_Client(const std::string& hostname, int port) {
+TCP_Client::TCP_Client(const std::string& hostname, int port, std::ofstream& log_file):
+    _log_file(log_file) {
     sockfd = socket(AF_INET, SOCK_STREAM, 0);
     if (sockfd < 0) {
         perror("Socket failed");
@@ -65,7 +66,7 @@ int TCP_Client::send_file(const std::string& localfilename, const std::string& H
         file.close();
         return -1;
     }
-    std::cout << "Sent file name and size: " << HyDFSfilename << " (" << filesize << " bytes)" << std::endl;
+    _log_file << "Sent file name and size: " << HyDFSfilename << " (" << filesize << " bytes)" << std::endl;
 
     // Buffer for file data
     char buffer[1024];
@@ -87,7 +88,7 @@ int TCP_Client::send_file(const std::string& localfilename, const std::string& H
         }
     }
 
-    std::cout << "File transfer complete." << std::endl;
+    _log_file << "File transfer complete." << std::endl;
     file.close();
     return 0;
 }
@@ -137,7 +138,7 @@ int TCP_Client::get_file(const std::string& HyDFSfilename, const std::string& lo
                     accumulated_data.append(buffer, bytes_received);
                 }
                 output_file.close();
-                std::cout << "File retrieved and saved to " << localfilename << std::endl;
+                _log_file << "File retrieved and saved to " << localfilename << std::endl;
                 return 0;
             }
         }
@@ -150,6 +151,6 @@ void TCP_Client::close_connection() {
     if (sockfd >= 0) {
         close(sockfd);
         sockfd = -1;
-        std::cout << "Connection closed." << std::endl;
+        _log_file << "Connection closed." << std::endl;
     }
 }

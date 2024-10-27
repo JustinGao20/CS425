@@ -9,11 +9,12 @@
 
 class TCP_Server {
 public:
-    TCP_Server(int port);
+    TCP_Server(int port, std::ofstream& log_file);
     void start(); // Starts the server
     void stop();  // Stops the server
 
 private:
+    std::ofstream& _log_file;
     const std::string directory = "HyDFS"; // Directory where files will be stored
     int server_fd, new_socket;
     struct sockaddr_in address;

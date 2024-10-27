@@ -3,7 +3,8 @@
 #include <fstream>
 #include <cstring>
 
-TCP_Server::TCP_Server(int port) {
+TCP_Server::TCP_Server(int port, std::ofstream& log_file) : 
+    _log_file(log_file) {
     // Create the directory if it doesn't exist
     struct stat info;
     if (stat(directory.c_str(), &info) != 0) {
@@ -34,21 +35,21 @@ TCP_Server::TCP_Server(int port) {
 }
 
 void TCP_Server::start() {
-    std::cout << "TCP Server started, waiting for connections..." << std::endl;
+    _log_file << "TCP Server started, waiting for connections..." << std::endl;
 
     // Main loop to accept incoming connections
     while (running) {
         new_socket = accept(server_fd, (struct sockaddr *)&address, (socklen_t*)&addrlen);
         if (new_socket < 0) {
             if (!running) {
-                std::cout << "Server is shutting down." << std::endl;
+                _log_file << "Server is shutting down." << std::endl;
                 break;
             }
             perror("Accept failed");
             continue;
         }
         
-        std::cout << "New client connected." << std::endl;
+        _log_file << "New client connected." << std::endl;
 
         // Handle each client in a separate thread
         std::thread client_thread(&TCP_Server::handle_client, this, new_socket);
@@ -169,7 +170,7 @@ int TCP_Server::handle_client(int client_socket) {
             accumulated_data.erase(0, bytes_to_write);
 
             if (total_bytes_received >= filesize) {
-                std::cout << "File transfer complete" << std::endl;
+                _log_file << "File transfer complete" << std::endl;
                 break;
             }
         }
@@ -188,5 +189,5 @@ bool TCP_Server::file_exists(const std::string& filename) {
 void TCP_Server::stop() {
     running = false;
     close(server_fd);
-    std::cout << "Server stopped." << std::endl;
+    _log_file << "Server stopped." << std::endl;
 }

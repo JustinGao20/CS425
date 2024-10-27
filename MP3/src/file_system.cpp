@@ -10,7 +10,7 @@ file_system::file_system(Node* node, int node_id, std::ofstream& log_file) :
     _node_id(node_id),
     _log_file(log_file) {
     int port = 8080 + _node_id;
-    auto server = new TCP_Server(port);
+    auto server = new TCP_Server(port, _log_file);
     std::thread server_thread(&TCP_Server::start, server);
     server_thread.detach();
 }
@@ -91,7 +91,7 @@ int file_system::create_file(const string& localfilename, const string& HyDFSfil
             continue;
         }
         int port = 8080 + node_id;
-        TCP_Client* client = new TCP_Client(hostname, port);
+        TCP_Client* client = new TCP_Client(hostname, port, _log_file);
         if (client->check_file_exists(HyDFSfilename) < 0) {
             // File already exists
             _log_file << "File " << HyDFSfilename << " already exists on server: " << server_hash << endl;
@@ -109,7 +109,7 @@ int file_system::create_file(const string& localfilename, const string& HyDFSfil
             continue;
         }
         int port = 8080 + node_id;
-        TCP_Client* client = new TCP_Client(hostname, port);
+        TCP_Client* client = new TCP_Client(hostname, port, _log_file);
         // Send the file to each successor server
         if (client->send_file(localfilename, HyDFSfilename) < 0) {
             _log_file << "Failed to send file " << HyDFSfilename << " to server: " << server_hash << endl;
@@ -137,7 +137,7 @@ int file_system::get_file(const std::string& HyDFSfilename, const std::string& l
         }
         int port = 8080 + node_id;
         // Request the file from the successor node via TCP
-        TCP_Client client(hostname, port);
+        TCP_Client client(hostname, port, _log_file);
         if (client.get_file(HyDFSfilename, localfilename) == 0) {
             std::cout << "File " << HyDFSfilename << " retrieved from server: " << server_hash << std::endl;
             return 0;
@@ -169,7 +169,7 @@ int file_system::append_file(const string& localfilename, const string& HyDFSfil
     //     int port = 8080 + server_hash;
 
     //     // Append the file to the successor node via TCP
-    //     TCP_Client client(hostname, port);
+    //     TCP_Client client(hostname, port, _log_file);
     //     if (client.append_file(localfilename, HyDFSfilename)) {
     //         cout << "Appended to file " << HyDFSfilename << " on server: " << server_hash << endl;
     //         found = true;
