@@ -58,16 +58,24 @@ void TCP_Server::start() {
 
 int TCP_Server::handle_client(int client_socket) {
     char buffer[1024] = {0};
+    std::string request;
 
-    // First, receive the file name
-    int bytes_read = read(client_socket, buffer, sizeof(buffer));
-    if (bytes_read <= 0) {
-        std::cerr << "Error reading from client socket" << std::endl;
-        close(client_socket);
-        return -1;
+    // Read the full header (FILENAME and SIZE)
+    while (true) {
+        int bytes_read = read(client_socket, buffer, sizeof(buffer));
+        if (bytes_read <= 0) {
+            std::cerr << "Error reading from client socket or connection closed" << std::endl;
+            close(client_socket);
+            return -1;
+        }
+        request.append(buffer, bytes_read);
+
+        // Check if we've received the complete header (look for newline)
+        if (request.find('\n') != std::string::npos) {
+            break;
+        }
     }
 
-    std::string request(buffer, bytes_read);
     if (request.find("CHECK") == 0) {
         // Handle file existence check
         std::string filename = request.substr(6);  // Extract the filename from the request
@@ -82,16 +90,20 @@ int TCP_Server::handle_client(int client_socket) {
         std::string filename = request.substr(9, request.find(" SIZE") - 9);
         std::string size_str = request.substr(request.find("SIZE") + 5);
         std::streamsize filesize = std::stoi(size_str);
+        // Construct the full file path using the directory
+        std::string full_path = directory + "/" + filename;
+
         // Open the file for writing
-        std::ofstream output_file(filename, std::ios::binary);
+        std::ofstream output_file(full_path, std::ios::binary);
         if (!output_file.is_open()) {
-            std::cerr << "Error opening file for writing: " << filename << std::endl;
+            std::cerr << "Error opening file for writing: " << full_path << std::endl;
+            close(client_socket);
             return -1;
         }
 
         std::streamsize total_bytes_received = 0;
         while (total_bytes_received < filesize) {
-            bytes_read = read(client_socket, buffer, sizeof(buffer));
+            int bytes_read = read(client_socket, buffer, sizeof(buffer));
             if (bytes_read < 0) {
                 std::cerr << "Error reading file content from client socket" << std::endl;
                 output_file.close();
@@ -102,46 +114,8 @@ int TCP_Server::handle_client(int client_socket) {
         }
         output_file.close();
         std::cout << "File transfer complete: " << filename << std::endl;
-
-        // std::string filename = request.substr(9);  
-        // filename = filename.substr(0, filename.find('\n'));  
-        // std::cout << "Receiving file: " << filename << std::endl;
-
-        // // Construct the full file path using the directory
-        // std::string full_path = directory + "/" + filename;
-
-        // std::ofstream output_file(full_path, std::ios::binary);
-        // if (!output_file.is_open()) {
-        //     std::cerr << "Error opening file for writing: " << full_path << std::endl;
-        //     close(client_socket);
-        //     return -1;
-        // }
-
-        // // Now receive the file data from the client
-        // while (true) {
-        //     bytes_read = read(client_socket, buffer, sizeof(buffer));
-        //     if (bytes_read < 0) {
-        //         std::cerr << "Error reading file content from client socket" << std::endl;
-        //         output_file.close();
-        //         close(client_socket);
-        //         return -1;
-        //     }
-        //     if (bytes_read == 0) {
-        //         break;
-        //     }
-        //     // Check if already received the EOF signal
-        //     std::string data(buffer, bytes_read);
-        //     if (data.find("EOF") != std::string::npos) {
-        //         data = data.substr(0, data.find("EOF"));  // Remove EOF from data
-        //         output_file.write(data.c_str(), data.size());
-        //         break;
-        //     }
-        //     output_file.write(buffer, bytes_read);  // Write data to the file
-        // }
-        // std::cout << "File transfer complete: " << full_path << std::endl;
-        // output_file.close();
     } else {
-        std::cerr << "Unknown request received" << std::endl;
+        std::cout << "Unknown request received" << std::endl;
     }
     close(client_socket);
     return 0;
@@ -154,6 +128,6 @@ bool TCP_Server::file_exists(const std::string& filename) {
 
 void TCP_Server::stop() {
     running = false;
-    close(server_fd);  // Close the server socket
+    close(server_fd);
     std::cout << "Server stopped." << std::endl;
 }
