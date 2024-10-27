@@ -91,32 +91,32 @@ int file_system::create_file(const string& localfilename, const string& HyDFSfil
             continue;
         }
         int port = 8080 + node_id;
-
-        TCP_Client client(hostname, port);
-        if (client.check_file_exists(HyDFSfilename) < 0) {
+        TCP_Client* client = new TCP_Client(hostname, port);
+        if (client->check_file_exists(HyDFSfilename) < 0) {
             // File already exists
             _log_file << "File " << HyDFSfilename << " already exists on server: " << server_hash << endl;
+            delete client;
             return -1;
-        }
+        } 
     }
-
-    // Send the file to each successor server
     for (const int& server_hash : successors) {
         string hostname = servers[server_hash].first;
         int node_id = servers[server_hash].second;
-        int port = 8080 + node_id;
         if (node_id == _node_id) {
             // place holder
 
             ////////////////////////////////////////////////////////////////
             continue;
-        } 
-        TCP_Client client(hostname, port);
-        if (client.send_file(localfilename, HyDFSfilename) < 0) {
+        }
+        int port = 8080 + node_id;
+        TCP_Client* client = new TCP_Client(hostname, port);
+        // Send the file to each successor server
+        if (client->send_file(localfilename, HyDFSfilename) < 0) {
             _log_file << "Failed to send file " << HyDFSfilename << " to server: " << server_hash << endl;
         } else {
             _log_file << "File " << HyDFSfilename << " successfully sent to server: " << server_hash << endl;
         }
+        delete client;
     }
     return 0;
 }

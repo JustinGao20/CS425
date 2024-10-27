@@ -12,8 +12,10 @@
 class TCP_Client {
 public:
     TCP_Client(const std::string& hostname, int port);
+    ~TCP_Client();
     int send_file(const std::string& localfilename, const std::string& HyDFSfilename);  // Send a file to the server
     int check_file_exists(const std::string& filename); // Check if a file exits on the server
+    void close_connection();
 private:
     int sockfd;
     struct sockaddr_in server_addr;
