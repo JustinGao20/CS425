@@ -138,12 +138,11 @@ int file_system::get_file(const std::string& HyDFSfilename, const std::string& l
         int port = 8080 + node_id;
         // Request the file from the successor node via TCP
         TCP_Client client(hostname, port);
-        if (client.get_file(HyDFSfilename, localfilename)) {
+        if (client.get_file(HyDFSfilename, localfilename) == 0) {
             std::cout << "File " << HyDFSfilename << " retrieved from server: " << server_hash << std::endl;
             return 0;
         }
     }
-
     std::cout << "File " << HyDFSfilename << " not found on any replica servers." << std::endl;
     return -1;
 }

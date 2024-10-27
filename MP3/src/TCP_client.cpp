@@ -93,62 +93,56 @@ int TCP_Client::send_file(const std::string& localfilename, const std::string& H
 }
 
 int TCP_Client::get_file(const std::string& HyDFSfilename, const std::string& localfilename) {
-    // Send GET request for the file
     std::string request = "GET " + HyDFSfilename + "\n";
     if (send(sockfd, request.c_str(), request.size(), 0) < 0) {
         perror("Failed to send file request");
         return -1;
     }
 
-    // Buffer to receive file size or error message
     char buffer[1024];
-    int bytes_received = read(sockfd, buffer, sizeof(buffer) - 1);
-    if (bytes_received <= 0) {
-        std::cerr << "Failed to receive server response" << std::endl;
-        return -1;
-    }
-    buffer[bytes_received] = '\0';
+    std::string accumulated_data;
+    int bytes_received = 0;
 
-    // Check for "NOT_FOUND" response
-    std::string response(buffer);
-    if (response.find("NOT_FOUND") == 0) {
-        std::cout << "File " << HyDFSfilename << " not found on server." << std::endl;
-        return -1;
-    }
+    while ((bytes_received = read(sockfd, buffer, sizeof(buffer) - 1)) > 0) {
+        buffer[bytes_received] = '\0';
+        accumulated_data += buffer;
 
-    // Parse the file size from the response
-    std::string size_str = response.substr(response.find("SIZE") + 5);
-    std::streamsize filesize = std::stoi(size_str);
-    std::cout << "Receiving file " << HyDFSfilename << " (" << filesize << " bytes)" << std::endl;
+        size_t header_end = accumulated_data.find('\n');
+        if (header_end != std::string::npos) {
+            std::string response = accumulated_data.substr(0, header_end);
+            accumulated_data.erase(0, header_end + 1);
 
-    // Open the local file for writing
-    std::ofstream output_file(localfilename, std::ios::binary);
-    if (!output_file.is_open()) {
-        std::cerr << "Cannot open local file for writing: " << localfilename << std::endl;
-        return -1;
-    }
+            if (response == "NOT_FOUND") {
+                std::cerr << "File " << HyDFSfilename << " not found on server." << std::endl;
+                return -1;
+            } else if (response.find("SIZE") == 0) {
+                std::string size_str = response.substr(5);
+                std::streamsize filesize = std::stoi(size_str);
 
-    // Receive the file content in chunks
-    std::streamsize total_bytes_received = 0;
-    while (total_bytes_received < filesize) {
-        bytes_received = read(sockfd, buffer, sizeof(buffer));
-        if (bytes_received < 0) {
-            std::cerr << "Error reading file content from server" << std::endl;
-            output_file.close();
-            return -1;
+                std::ofstream output_file(localfilename, std::ios::binary);
+                if (!output_file.is_open()) {
+                    std::cerr << "Cannot open local file for writing" << std::endl;
+                    return -1;
+                }
+                std::streamsize total_bytes_received = 0;
+                while (total_bytes_received < filesize) {
+                    if (!accumulated_data.empty()) {
+                        std::streamsize bytes_to_write = std::min(filesize - total_bytes_received, static_cast<std::streamsize>(accumulated_data.size()));
+                        output_file.write(accumulated_data.c_str(), bytes_to_write);
+                        total_bytes_received += bytes_to_write;
+                        accumulated_data.erase(0, bytes_to_write);
+                    }
+                    bytes_received = read(sockfd, buffer, sizeof(buffer));
+                    if (bytes_received <= 0) break;
+                    accumulated_data.append(buffer, bytes_received);
+                }
+                output_file.close();
+                std::cout << "File retrieved and saved to " << localfilename << std::endl;
+                return 0;
+            }
         }
-        if (bytes_received == 0) {
-            std::cerr << "Server closed connection unexpectedly" << std::endl;
-            output_file.close();
-            return -1;
-        }
-        output_file.write(buffer, bytes_received);
-        total_bytes_received += bytes_received;
     }
-
-    output_file.close();
-    std::cout << "File " << HyDFSfilename << " retrieved and saved to " << localfilename << std::endl;
-    return 0;
+    return -1;
 }
 
 // Explicitly close the connection
