@@ -133,7 +133,7 @@ int TCP_Server::handle_client(int client_socket) {
             }
         }
 
-        // Step 2: If in file transfer mode, write any remaining data (post-header) to the file
+        // If in file transfer mode, write any remaining data (post-header) to the file
         if (file_transfer && !accumulated_data.empty()) {
             std::streamsize bytes_to_write = std::min(filesize - total_bytes_received, static_cast<std::streamsize>(accumulated_data.size()));
             output_file.write(accumulated_data.c_str(), bytes_to_write);
