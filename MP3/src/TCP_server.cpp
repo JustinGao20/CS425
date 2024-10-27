@@ -56,63 +56,6 @@ void TCP_Server::start() {
     }
 }
 
-// int TCP_Server::handle_client(int client_socket) {
-//     char buffer[1024] = {0};
-
-//     // First, receive the file name
-//     int bytes_read = read(client_socket, buffer, sizeof(buffer));
-//     if (bytes_read <= 0) {
-//         std::cerr << "Error reading from client socket" << std::endl;
-//         close(client_socket);
-//         return -1;
-//     }
-
-//     std::string request(buffer, bytes_read);
-//     if (request.find("CHECK") == 0) {
-//         // Handle file existence check
-//         std::string filename = request.substr(6);  // Extract the filename from the request
-//         if (file_exists(directory + "/" + filename)) {
-//             std::string response = "EXISTS";
-//             send(client_socket, response.c_str(), response.size(), 0);
-//         } else {
-//             std::string response = "NOT_FOUND";
-//             send(client_socket, response.c_str(), response.size(), 0);
-//         }
-//     } else if (request.find("FILENAME") == 0) {
-//         std::string filename = request.substr(9, request.find(" SIZE") - 9);
-//         std::string size_str = request.substr(request.find("SIZE") + 5);
-//         std::streamsize filesize = std::stoi(size_str);
-//         // Construct the full file path using the directory
-//         std::string full_path = directory + "/" + filename;
-
-//         // Open the file for writing
-//         std::ofstream output_file(full_path, std::ios::binary);
-//         if (!output_file.is_open()) {
-//             std::cerr << "Error opening file for writing: " << full_path << std::endl;
-//             close(client_socket);
-//             return -1;
-//         }
-
-//         std::streamsize total_bytes_received = 0;
-//         while (total_bytes_received < filesize) {
-//             bytes_read = read(client_socket, buffer, sizeof(buffer));
-//             if (bytes_read < 0) {
-//                 std::cerr << "Error reading file content from client socket" << std::endl;
-//                 output_file.close();
-//                 return -1;
-//             }
-//             output_file.write(buffer, bytes_read);
-//             total_bytes_received += bytes_read;
-//         }
-//         output_file.close();
-//         std::cout << "File transfer complete: " << filename << std::endl;
-//     } else {
-//         std::cout << "Unknown request received" << std::endl;
-//     }
-//     close(client_socket);
-//     return 0;
-// } 
-
 int TCP_Server::handle_client(int client_socket) {
     char buffer[1024] = {0};
     std::string accumulated_data;
@@ -198,6 +141,7 @@ int TCP_Server::handle_client(int client_socket) {
             accumulated_data.erase(0, bytes_to_write); // Remove written bytes from buffer
 
             if (total_bytes_received >= filesize) {
+                std::cout << "File transfer complete: " << filename << " (" << total_bytes_received << " bytes received)" << std::endl;
                 break; // File transfer complete
             }
         }
@@ -205,8 +149,6 @@ int TCP_Server::handle_client(int client_socket) {
 
     // Close the file if it was opened for writing
     if (output_file.is_open()) output_file.close();
-    
-    std::cout << "File transfer complete: " << filename << " (" << total_bytes_received << " bytes received)" << std::endl;
     close(client_socket);
     return 0;
 }
