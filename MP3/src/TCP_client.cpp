@@ -31,7 +31,7 @@ TCP_Client::~TCP_Client() {
 
 int TCP_Client::check_file_exists(const std::string& filename) {
     // Send a special command "CHECK" to the server to check if the file exists
-    std::string check_request = "CHECK " + filename;
+    std::string check_request = "CHECK " + filename + "\n";
     send(sockfd, check_request.c_str(), check_request.size(), 0);
 
     // Receive response from the server
