@@ -97,7 +97,7 @@ int file_system::create_file(const string& localfilename, const string& HyDFSfil
             _log_file << "File " << HyDFSfilename << " already exists on server: " << server_hash << endl;
             delete client;
             return -1;
-        } 
+        }
     }
     for (const int& server_hash : successors) {
         string hostname = servers[server_hash].first;
