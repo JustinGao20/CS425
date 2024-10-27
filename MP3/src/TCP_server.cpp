@@ -123,7 +123,59 @@ int TCP_Server::handle_client(int client_socket) {
                     }
                     header_parsed = true;
                     file_transfer = true;  // Set mode to file transfer
-                } else {
+                }
+                else if (header.find("GET") == 0) {
+                    // Handle file download
+                    filename = header.substr(4);  // Extract the filename from the request
+                    std::string full_path = directory + "/" + filename;
+
+                    if (!file_exists(full_path)) {
+                        std::string response = "NOT_FOUND";
+                        send(client_socket, response.c_str(), response.size(), 0);
+                        close(client_socket);
+                        return 0;  // End the connection after responding
+                    }
+
+                    // Open file for reading
+                    std::ifstream input_file(full_path, std::ios::binary | std::ios::ate);
+                    if (!input_file.is_open()) {
+                        std::cerr << "Error opening file for reading: " << full_path << std::endl;
+                        close(client_socket);
+                        return -1;
+                    }
+
+                    // Get the file size
+                    filesize = input_file.tellg();
+                    input_file.seekg(0, std::ios::beg);
+
+                    // Send file size to client
+                    std::string response = "SIZE " + std::to_string(filesize) + "\n";
+                    send(client_socket, response.c_str(), response.size(), 0);
+
+                    // Send file content in chunks
+                    while (input_file) {
+                        input_file.read(buffer, sizeof(buffer));
+                        ssize_t bytes_to_send = input_file.gcount();
+                        ssize_t bytes_sent = 0;
+
+                        while (bytes_to_send > 0) {
+                            bytes_sent = send(client_socket, buffer, bytes_to_send, 0);
+                            if (bytes_sent < 0) {
+                                perror("Error sending file content");
+                                input_file.close();
+                                close(client_socket);
+                                return -1;
+                            }
+                            bytes_to_send -= bytes_sent;
+                        }
+                    }
+
+                    input_file.close();
+                    std::cout << "File " << filename << " sent to client (" << filesize << " bytes)." << std::endl;
+                    close(client_socket);
+                    return 0;  // End the connection after file transfer
+                }
+                else {
                     std::cerr << "Invalid header format" << std::endl;
                     close(client_socket);
                     return -1;

@@ -122,25 +122,32 @@ int file_system::create_file(const string& localfilename, const string& HyDFSfil
 }
 
 // File retrieval from HyDFS via TCP
-int file_system::get_file(const string& HyDFSfilename, const string& localfilename) {
+int file_system::get_file(const std::string& HyDFSfilename, const std::string& localfilename) {
     int hash_value = hash_function(HyDFSfilename);
     vector<int> successors = get_successor_servers(hash_value);
 
-    // for (const int& server_hash : successors) {
-    //     string hostname = servers[server_hash];
-    //     int port = 8080 + server_hash;
+    for (const int& server_hash : successors) {
+        string hostname = servers[server_hash].first;
+        int node_id = servers[server_hash].second;
+        if (node_id == _node_id) {
+            // place holder
 
-    //     // Request the file from the successor node via TCP
-    //     TCP_Client client(hostname, port);
-    //     if (client.get_file(HyDFSfilename, localfilename)) {
-    //         cout << "File " << HyDFSfilename << " retrieved from server: " << server_hash << endl;
-    //         return 0;
-    //     }
-    // }
+            ////////////////////////////////////////////////////////////////
+            continue;
+        }
+        int port = 8080 + node_id;
+        // Request the file from the successor node via TCP
+        TCP_Client client(hostname, port);
+        if (client.get_file(HyDFSfilename, localfilename)) {
+            std::cout << "File " << HyDFSfilename << " retrieved from server: " << server_hash << std::endl;
+            return 0;
+        }
+    }
 
-    // cout << "File " << HyDFSfilename << " not found on any replica servers." << endl;
+    std::cout << "File " << HyDFSfilename << " not found on any replica servers." << std::endl;
     return -1;
 }
+
 
 // Append to a file on HyDFS via TCP
 int file_system::append_file(const string& localfilename, const string& HyDFSfilename) {
