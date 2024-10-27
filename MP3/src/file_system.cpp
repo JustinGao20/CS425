@@ -139,47 +139,57 @@ int file_system::get_file(const std::string& HyDFSfilename, const std::string& l
         // Request the file from the successor node via TCP
         TCP_Client client(hostname, port, _log_file);
         if (client.get_file(HyDFSfilename, localfilename) == 0) {
-            std::cout << "File " << HyDFSfilename << " retrieved from server: " << server_hash << std::endl;
+            _log_file << "File " << HyDFSfilename << " retrieved from server: " << server_hash << std::endl;
             return 0;
         }
     }
-    std::cout << "File " << HyDFSfilename << " not found on any replica servers." << std::endl;
+    _log_file << "File " << HyDFSfilename << " not found on any replica servers." << std::endl;
     return -1;
 }
 
 
 // Append to a file on HyDFS via TCP
-int file_system::append_file(const string& localfilename, const string& HyDFSfilename) {
+int file_system::append_file(const std::string& localfilename, const std::string& HyDFSfilename) {
     int hash_value = hash_function(HyDFSfilename);
     vector<int> successors = get_successor_servers(hash_value);
 
-    // ifstream local_file(localfilename, ios::binary);
-    // if (!local_file.is_open()) {
-    //     cerr << "Failed to open local file: " << localfilename << endl;
-    //     return -1;
-    // }
+    std::ifstream local_file(localfilename, std::ios::binary);
+    if (!local_file.is_open()) {
+        std::cerr << "Failed to open local file: " << localfilename << std::endl;
+        return -1;
+    }
 
-    // stringstream buffer;
-    // buffer << local_file.rdbuf();
-    // string append_content = buffer.str();
+    std::stringstream buffer;
+    buffer << local_file.rdbuf();
+    std::string append_content = buffer.str();
+    local_file.close();
 
-    // bool found = false;
-    // for (const int& server_hash : successors) {
-    //     string hostname = servers[server_hash];
-    //     int port = 8080 + server_hash;
+    bool all_appended = true;
 
-    //     // Append the file to the successor node via TCP
-    //     TCP_Client client(hostname, port, _log_file);
-    //     if (client.append_file(localfilename, HyDFSfilename)) {
-    //         cout << "Appended to file " << HyDFSfilename << " on server: " << server_hash << endl;
-    //         found = true;
-    //     }
-    // }
+    for (const int& server_hash : successors) {
+        string hostname = servers[server_hash].first;
+        int node_id = servers[server_hash].second;
+        if (node_id == _node_id) {
+            // place holder
 
-    // if (!found) {
-    //     cerr << "File " << HyDFSfilename << " not found for appending." << endl;
-    //     return -1;
-    // }
+            ////////////////////////////////////////////////////////////////
+            continue;
+        }
+        int port = 8080 + node_id;
+        // Append the file to the successor node via TCP
+        TCP_Client client(hostname, port, _log_file);
+        if (client.append_file(append_content, HyDFSfilename)) {
+            _log_file << "Appended to file " << HyDFSfilename << " on server: " << server_hash << std::endl;
+        } else {
+            std::cerr << "Failed to append to file " << HyDFSfilename << " on server: " << server_hash << std::endl;
+            all_appended = false;  // Mark failure if any server fails
+        }
+    }
+
+    if (!all_appended) {
+        std::cerr << "Failed to append to all replicas of file " << HyDFSfilename << "." << std::endl;
+        return -1;
+    }
 
     return 0;
 }

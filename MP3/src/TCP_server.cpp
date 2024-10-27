@@ -99,6 +99,8 @@ int TCP_Server::handle_client(int client_socket) {
                     close(client_socket);
                     return 0;
                 }
+
+                // Handle Create
                 else if (header.find("FILENAME") == 0) {
                     filename = header.substr(9, header.find(" SIZE") - 9);
                     std::string size_str = header.substr(header.find("SIZE") + 5);
@@ -114,6 +116,8 @@ int TCP_Server::handle_client(int client_socket) {
                     header_parsed = true;
                     file_transfer = true;
                 }
+
+                // Handle GET
                 else if (header.find("GET") == 0) {
                     filename = header.substr(4);
                     std::string full_path = directory + "/" + filename;
@@ -148,11 +152,59 @@ int TCP_Server::handle_client(int client_socket) {
                             return -1;
                         }
                     }
-
                     input_file.close();
                     close(client_socket);
                     return 0;
+
                 }
+
+                // Handle APPEND
+                else if (header.find("APPEND") == 0) {
+                    filename = header.substr(7, header.find(" SIZE") - 7);
+                    std::string size_str = header.substr(header.find("SIZE") + 5);
+                    filesize = std::stoi(size_str);
+
+                    std::string full_path = directory + "/" + filename;
+
+                    if (!file_exists(full_path)) {
+                        std::string response = "NOT_FOUND";
+                        send(client_socket, response.c_str(), response.size(), 0);
+                        close(client_socket);
+                        return 0;  // End the connection after responding
+                    }
+
+                    // Open file in append mode
+                    std::ofstream output_file(full_path, std::ios::binary | std::ios::app);
+                    if (!output_file.is_open()) {
+                        std::cerr << "Error opening file for appending: " << full_path << std::endl;
+                        close(client_socket);
+                        return -1;
+                    }
+
+                    // Confirm file exists and ready for append
+                    std::string response = "APPEND_READY";
+                    send(client_socket, response.c_str(), response.size(), 0);
+
+                    // Receive and append content
+                    std::streamsize total_bytes_received = 0;
+                    while (total_bytes_received < filesize) {
+                        int bytes_read = read(client_socket, buffer, sizeof(buffer));
+                        if (bytes_read < 0) {
+                            std::cerr << "Error reading append content from client" << std::endl;
+                            output_file.close();
+                            close(client_socket);
+                            return -1;
+                        }
+                        output_file.write(buffer, bytes_read);
+                        total_bytes_received += bytes_read;
+                    }
+
+                    output_file.close();
+                    _log_file << "Appended content to file " << filename << " (" << total_bytes_received << " bytes received)." << std::endl;
+                    close(client_socket);
+                    return 0;  // End the connection after appending
+                }
+
                 else {
                     std::cerr << "Invalid header format" << std::endl;
                     close(client_socket);

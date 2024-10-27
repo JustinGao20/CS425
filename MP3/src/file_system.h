@@ -45,7 +45,7 @@ private:
     std::ofstream& _log_file;
     //Used to keep track the locations of the servers
     map<int, pair<string, int>> servers; // Map of hash values to servers
-    unsigned int RING_SIZE = (1 << 10) - 1; // Example ring size (0 to 1023)
+    unsigned int RING_SIZE = (1 << 10) - 1; // ring size (0 to 1023)
     const int REPLICATION_FACTOR = 3; // Number of replicas
 };
 

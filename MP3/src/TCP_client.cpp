@@ -146,6 +146,48 @@ int TCP_Client::get_file(const std::string& HyDFSfilename, const std::string& lo
     return -1;
 }
 
+int TCP_Client::append_file(const std::string& append_content, const std::string& HyDFSfilename) {
+    // Send APPEND request with the filename and content size
+    std::string request = "APPEND " + HyDFSfilename + " SIZE " + std::to_string(append_content.size()) + "\n";
+    if (send(sockfd, request.c_str(), request.size(), 0) < 0) {
+        perror("Failed to send append request");
+        return -1;
+    }
+
+    // Buffer to receive the server's response
+    char buffer[1024];
+    int bytes_received = read(sockfd, buffer, sizeof(buffer) - 1);
+    if (bytes_received <= 0) {
+        std::cerr << "Failed to receive server response for append" << std::endl;
+        return -1;
+    }
+    buffer[bytes_received] = '\0';
+
+    // Check if the server responded with "NOT_FOUND"
+    std::string response(buffer);
+    if (response.find("NOT_FOUND") == 0) {
+        std::cout << "File " << HyDFSfilename << " not found on server." << std::endl;
+        return -1;
+    }
+
+    // Server accepted the append request, now send the data
+    ssize_t bytes_left = append_content.size();
+    const char* content_ptr = append_content.c_str();
+
+    while (bytes_left > 0) {
+        ssize_t bytes_sent = send(sockfd, content_ptr, bytes_left, 0);
+        if (bytes_sent < 0) {
+            perror("Error sending append content");
+            return -1;
+        }
+        content_ptr += bytes_sent;
+        bytes_left -= bytes_sent;
+    }
+
+    std::cout << "Appended content to file " << HyDFSfilename << " on server." << std::endl;
+    return 0;
+}
+
 // Explicitly close the connection
 void TCP_Client::close_connection() {
     if (sockfd >= 0) {
