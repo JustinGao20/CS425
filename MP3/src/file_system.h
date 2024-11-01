@@ -11,6 +11,7 @@
 #include <iomanip>
 #include <openssl/sha.h>
 #include <cstring>
+#include <filesystem>
 
 using namespace std;
 
@@ -33,6 +34,8 @@ public:
     
     int append_file(const string& localfilename, const string& HyDFSfilename);
 
+    int store();
+
     int ls(const std::string& HyDFSfilename);
 
 private:
@@ -43,6 +46,7 @@ private:
     map<int, pair<string, int>> servers; // Map of hash values to servers
     unsigned int RING_SIZE = (1 << 10) - 1; // ring size (0 to 1023)
     const int REPLICATION_FACTOR = 3; // Number of replicas
+    const std::string directory = "HyDFS";  // Directory where files are stored
 
     // Consistent Hashing
     int hash_function(const string& key);

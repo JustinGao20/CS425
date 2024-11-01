@@ -251,3 +251,29 @@ int file_system::ls(const std::string& HyDFSfilename) {
 
     return 0;
 }
+
+// Function to list all files on this machine along with their IDs
+int file_system::store() {
+    // Display the current VM's ID on the ring
+    std::cout << "VM ID on ring: " << hash_function(std::to_string(_node_id)) << std::endl;
+    std::cout << "Files currently stored on this machine:" << std::endl;
+
+    // Check if the HyDFS directory exists
+    if (!std::filesystem::exists(directory) || !std::filesystem::is_directory(directory)) {
+        std::cerr << "Directory " << directory << " does not exist or is not accessible." << std::endl;
+        return -1;
+    }
+
+    // Iterate through files in the HyDFS directory
+    for (const auto& entry : std::filesystem::directory_iterator(directory)) {
+        if (entry.is_regular_file()) {
+            std::string filename = entry.path().filename().string();
+            int file_id = hash_function(filename);
+
+            // Print the file's name and its ID on the ring
+            std::cout << "File: " << filename << ", ID on ring: " << file_id << std::endl;
+        }
+    }
+
+    return 0;
+}

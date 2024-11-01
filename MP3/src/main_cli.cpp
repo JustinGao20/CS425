@@ -95,6 +95,11 @@ void Node::command_loop() {
                     std::cerr << "Error: Could not list locations for file " << filename << std::endl;
                 }
             }
+        } else if (command == "store") {
+            int result = _fs->store();
+            if (result != 0) {
+                std::cerr << "Error: Could not list files stored on this machine." << std::endl;
+            }
         } else if (command == "exit") {
             break;
         } else {
