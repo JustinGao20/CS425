@@ -34,4 +34,4 @@ $(NODE_TARGET): $(NODE_SRCS)
 
 # Clean up build artifacts
 clean:
-	rm -f $(SERVER_TARGET) $(CLIENT_TARGET) $(NODE_TARGET) HyDFS/* *.log
+	rm -f $(SERVER_TARGET) $(CLIENT_TARGET) $(NODE_TARGET) HyDFS/* *.log *.txt
