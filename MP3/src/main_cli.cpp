@@ -90,7 +90,7 @@ void Node::command_loop() {
             if (filename.empty()) {
                 std::cerr << "Usage: ls <filename>" << std::endl;
             } else {
-                int result = fs.ls(filename);
+                int result = _fs->ls(filename);
                 if (result != 0) {
                     std::cerr << "Error: Could not list locations for file " << filename << std::endl;
                 }
