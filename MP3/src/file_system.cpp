@@ -84,12 +84,35 @@ int file_system::create_file(const string& localfilename, const string& HyDFSfil
     for (const int& server_hash : successors) {
         string hostname = servers[server_hash].first;
         int node_id = servers[server_hash].second;
-        if (node_id == _node_id) {
-            // place holder
 
-            ////////////////////////////////////////////////////////////////
-            continue;
+        // Local server
+        if (node_id == _node_id) {
+            std::string local_file_path = directory + "/" + HyDFSfilename;
+            if (std::filesystem::exists(local_file_path)) {
+                _log_file << "File " << HyDFSfilename << " already exists locally on this server." << std::endl;
+                return -1;
+            } else {
+                _log_file << "Creating file " << HyDFSfilename << " locally on this server." << std::endl;
+                // Copy content from localfilename to the new file
+                std::ifstream src(localfilename, std::ios::binary);
+                std::ofstream dest(local_file_path, std::ios::binary);
+                if (!src.is_open()) {
+                    _log_file << "Failed to open source file " << localfilename << " for reading." << std::endl;
+                    return -1;
+                }
+                if (!dest.is_open()) {
+                    _log_file << "Failed to create destination file " << HyDFSfilename << " locally." << std::endl;
+                    return -1;
+                }
+                dest << src.rdbuf();
+                src.close();
+                dest.close();
+                _log_file << "File " << HyDFSfilename << " created locally and copied content from " << localfilename << "." << std::endl;
+                continue;
+            }
         }
+
+        // Remote server
         int port = 8080 + node_id;
         TCP_Client* client = new TCP_Client(hostname, port, _log_file);
         if (client->check_file_exists(HyDFSfilename) < 0) {
@@ -102,12 +125,13 @@ int file_system::create_file(const string& localfilename, const string& HyDFSfil
     for (const int& server_hash : successors) {
         string hostname = servers[server_hash].first;
         int node_id = servers[server_hash].second;
-        if (node_id == _node_id) {
-            // place holder
 
-            ////////////////////////////////////////////////////////////////
+        // Local server
+        if (node_id == _node_id) {
             continue;
         }
+            
+        // Remote server
         int port = 8080 + node_id;
         TCP_Client* client = new TCP_Client(hostname, port, _log_file);
         // Send the file to each successor server
@@ -129,12 +153,36 @@ int file_system::get_file(const std::string& HyDFSfilename, const std::string& l
     for (const int& server_hash : successors) {
         string hostname = servers[server_hash].first;
         int node_id = servers[server_hash].second;
-        if (node_id == _node_id) {
-            // place holder
 
-            ////////////////////////////////////////////////////////////////
+        // Local server
+        if (node_id == _node_id) {
+            // Check if the file exists locally
+            std::string local_file_path = directory + "/" + HyDFSfilename;
+            if (std::filesystem::exists(local_file_path)) {
+                _log_file << "File " << HyDFSfilename << " found locally. Copying to " << localfilename << std::endl;
+                std::ifstream src(local_file_path, std::ios::binary);
+                if (!src.is_open()) {
+                    _log_file << "Failed to open local file " << HyDFSfilename << " for reading." << std::endl;
+                    return -1;
+                }
+                std::ofstream dest(localfilename, std::ios::binary);
+                if (!dest.is_open()) {
+                    _log_file << "Failed to create destination file " << localfilename << " for writing." << std::endl;
+                    src.close();
+                    return -1;
+                }
+                dest << src.rdbuf();
+                src.close();
+                dest.close();
+                _log_file << "File " << HyDFSfilename << " successfully copied to " << localfilename << "." << std::endl;
+                return 0;
+            } else {
+                _log_file << "File " << HyDFSfilename << " not found locally on this server." << std::endl;
+            }
             continue;
         }
+
+        // Remote server
         int port = 8080 + node_id;
         // Request the file from the successor node via TCP
         TCP_Client client(hostname, port, _log_file);
@@ -169,12 +217,35 @@ int file_system::append_file(const std::string& localfilename, const std::string
     for (const int& server_hash : successors) {
         string hostname = servers[server_hash].first;
         int node_id = servers[server_hash].second;
-        if (node_id == _node_id) {
-            // place holder
 
-            ////////////////////////////////////////////////////////////////
+        // Local server
+        if (node_id == _node_id) {
+            std::string local_file_path = directory + "/" + HyDFSfilename;
+
+            // Check if the file exists locally
+            if (!std::filesystem::exists(local_file_path)) {
+                _log_file << "File " << HyDFSfilename << " not found locally for appending." << std::endl;
+                all_appended = false;
+                continue;
+            }
+
+            // Open the file in append mode
+            std::ofstream dest_file(local_file_path, std::ios::binary | std::ios::app);
+            if (!dest_file.is_open()) {
+                _log_file << "Failed to open file " << HyDFSfilename << " for appending locally." << std::endl;
+                all_appended = false;
+                continue;
+            }
+
+            // Append the content from localfilename to the file in HyDFS
+            dest_file << append_content;
+            dest_file.close();
+
+            _log_file << "Appended content to local file " << HyDFSfilename << " successfully." << std::endl;
             continue;
         }
+
+        // Remote server
         int port = 8080 + node_id;
         // Append the file to the successor node via TCP
         TCP_Client client(hostname, port, _log_file);
@@ -207,12 +278,20 @@ int file_system::ls(const std::string& HyDFSfilename) {
         std::string hostname = server_info.first;
         int node_id = server_info.second;
         int port = 8080 + node_id;
-        if (node_id == _node_id) {
-            // place holder
 
-            ////////////////////////////////////////////////////////////////
+        // Local server
+        if (node_id == _node_id) {
+            std::string local_file_path = directory + "/" + HyDFSfilename;
+            if (std::filesystem::exists(local_file_path)) {
+                _log_file << "File " << HyDFSfilename << " exists locally on this server." << std::endl;
+                storage_locations.emplace_back(hostname, node_id);  // Add local machine details to the list
+            } else {
+                _log_file << "File " << HyDFSfilename << " not found locally on this server." << std::endl;
+            }
             continue;
         }
+
+        // Remote server
         // Create a TCP client to connect to the server
         TCP_Client client(hostname, port, _log_file);
 
