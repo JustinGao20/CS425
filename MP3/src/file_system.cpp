@@ -217,7 +217,7 @@ int file_system::ls(const std::string& HyDFSfilename) {
         TCP_Client client(hostname, port, _log_file);
 
         // Send CHECK request to see if the file exists on this server
-        std::string request = "CHECK " + directory + "/" + HyDFSfilename + "\n";
+        std::string request = "CHECK " + HyDFSfilename + "\n";
         if (client.send_request(request) < 0) {
             std::cerr << "Failed to send file existence check request to " << hostname << std::endl;
             continue;  // Skip this server on failure
