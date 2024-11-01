@@ -64,8 +64,7 @@ void Node::command_loop() {
             if (HyDFSfilename.empty() || localfilename.empty()) {
                 std::cout << "Usage: get <HyDFSfilename> <localfilename>" << std::endl;
             } else {
-                bool success = _fs->get_file(HyDFSfilename, localfilename);
-                if (success) {
+                if (_fs->get_file(HyDFSfilename, localfilename) == 0) {
                     log_file << "File " << HyDFSfilename << " retrieved successfully to " << localfilename << "." << std::endl;
                 } else {
                     log_file << "Failed to retrieve file " << HyDFSfilename << "." << std::endl;
@@ -80,11 +79,20 @@ void Node::command_loop() {
             if (localfilename.empty() || HyDFSfilename.empty()) {
                 std::cout << "Usage: append <localfilename> <HyDFSfilename>" << std::endl;
             } else {
-                bool success = _fs->append_file(localfilename, HyDFSfilename);
-                if (success) {
+                if (_fs->append_file(localfilename, HyDFSfilename) == 0) {
                     log_file << "File " << localfilename << " appended successfully to " << HyDFSfilename << "." << std::endl;
                 } else {
                     log_file << "Failed to append file " << localfilename << " to " << HyDFSfilename << "." << std::endl;
+                }
+            }
+        } else if (command.rfind("ls ", 0) == 0) {
+            std::string filename = command.substr(3);
+            if (filename.empty()) {
+                std::cerr << "Usage: ls <filename>" << std::endl;
+            } else {
+                int result = fs.ls(filename);
+                if (result != 0) {
+                    std::cerr << "Error: Could not list locations for file " << filename << std::endl;
                 }
             }
         } else if (command == "exit") {

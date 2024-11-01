@@ -30,6 +30,21 @@ TCP_Client::~TCP_Client() {
     close_connection();
 }
 
+int TCP_Client::send_request(const std::string& request) {
+    if (send(sockfd, request.c_str(), request.size(), 0) < 0) {
+        return -1;
+    }
+    return 0;
+}
+
+int TCP_Client::receive_response(char* buffer, int buffer_size) {
+    int bytes_received = read(sockfd, buffer, buffer_size);
+    if (bytes_received >= 0) {
+        buffer[bytes_received] = '\0';  // Null-terminate for easy string handling
+    }
+    return bytes_received;
+}
+
 int TCP_Client::check_file_exists(const std::string& filename) {
     // Send a special command "CHECK" to the server to check if the file exists
     std::string check_request = "CHECK " + filename + "\n";
@@ -166,7 +181,7 @@ int TCP_Client::append_file(const std::string& append_content, const std::string
     // Check if the server responded with "NOT_FOUND"
     std::string response(buffer);
     if (response.find("NOT_FOUND") == 0) {
-        std::cout << "File " << HyDFSfilename << " not found on server." << std::endl;
+        _log_file << "File " << HyDFSfilename << " not found on server." << std::endl;
         return -1;
     }
 
@@ -184,7 +199,7 @@ int TCP_Client::append_file(const std::string& append_content, const std::string
         bytes_left -= bytes_sent;
     }
 
-    std::cout << "Appended content to file " << HyDFSfilename << " on server." << std::endl;
+    _log_file << "Appended content to file " << HyDFSfilename << " on server." << std::endl;
     return 0;
 }
 

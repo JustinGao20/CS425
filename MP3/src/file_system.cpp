@@ -178,7 +178,7 @@ int file_system::append_file(const std::string& localfilename, const std::string
         int port = 8080 + node_id;
         // Append the file to the successor node via TCP
         TCP_Client client(hostname, port, _log_file);
-        if (client.append_file(append_content, HyDFSfilename)) {
+        if (client.append_file(append_content, HyDFSfilename) == 0) {
             _log_file << "Appended to file " << HyDFSfilename << " on server: " << server_hash << std::endl;
         } else {
             std::cerr << "Failed to append to file " << HyDFSfilename << " on server: " << server_hash << std::endl;
@@ -189,6 +189,59 @@ int file_system::append_file(const std::string& localfilename, const std::string
     if (!all_appended) {
         std::cerr << "Failed to append to all replicas of file " << HyDFSfilename << "." << std::endl;
         return -1;
+    }
+
+    return 0;
+}
+
+
+// Function to list all machines where HyDFSfilename is stored
+int file_system::ls(const std::string& HyDFSfilename) {
+    int hash_value = hash_function(HyDFSfilename);
+    std::vector<int> successors = get_successor_servers(hash_value);
+
+    std::vector<std::pair<std::string, int>> storage_locations;  // To store VM addresses and IDs
+
+    for (const int& server_hash : successors) {
+        auto server_info = servers[server_hash];
+        std::string hostname = server_info.first;
+        int node_id = server_info.second;
+        int port = 8080 + node_id;
+
+        // Create a TCP client to connect to the server
+        TCP_Client client(hostname, port, _log_file);
+
+        // Send CHECK request to see if the file exists on this server
+        std::string request = "CHECK " + HyDFSfilename + "\n";
+        if (!client.send_request(request)) {
+            std::cerr << "Failed to send file existence check request to " << hostname << std::endl;
+            continue;  // Skip this server on failure
+        }
+
+        // Receive server response
+        char buffer[1024];
+        int bytes_received = client.receive_response(buffer, sizeof(buffer) - 1);
+        if (bytes_received <= 0) {
+            std::cerr << "Error receiving response from server: " << hostname << std::endl;
+            continue;  // Skip this server on failure
+        }
+
+        // Check if the response indicates the file exists
+        std::string response(buffer);
+        if (response == "EXISTS") {
+            storage_locations.emplace_back(hostname, node_id);  // Add server to list if file exists
+        }
+    }
+
+    // Output the results
+    if (storage_locations.empty()) {
+        std::cout << "File " << HyDFSfilename << " not found on any server." << std::endl;
+        return -1;
+    }
+
+    std::cout << "File " << HyDFSfilename << " is stored on the following machines:" << std::endl;
+    for (const auto& location : storage_locations) {
+        std::cout << "VM Address: " << location.first << ", VM ID: " << location.second << std::endl;
     }
 
     return 0;

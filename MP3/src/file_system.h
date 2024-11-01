@@ -26,18 +26,14 @@ public:
     // delete a server from the ring
     void delete_server(string host_name);
 
-    // Consistent Hashing
-    int hash_function(const string& key);
-
-    //Find the successors for Replication
-    vector<int> get_successor_servers(int hash_value) const;
-
     // File operations
     int create_file(const string& localfilename, const string& HyDFSfilename);
 
     int get_file(const string& HyDFSfilename, const string& localfilename);
     
     int append_file(const string& localfilename, const string& HyDFSfilename);
+
+    int ls(const std::string& HyDFSfilename);
 
 private:
     Node* _node;
@@ -47,6 +43,12 @@ private:
     map<int, pair<string, int>> servers; // Map of hash values to servers
     unsigned int RING_SIZE = (1 << 10) - 1; // ring size (0 to 1023)
     const int REPLICATION_FACTOR = 3; // Number of replicas
+
+    // Consistent Hashing
+    int hash_function(const string& key);
+
+    //Find the successors for Replication
+    vector<int> get_successor_servers(int hash_value) const;
 };
 
 #endif // FILE_SYSTEM_H
