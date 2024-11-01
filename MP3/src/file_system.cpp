@@ -207,7 +207,12 @@ int file_system::ls(const std::string& HyDFSfilename) {
         std::string hostname = server_info.first;
         int node_id = server_info.second;
         int port = 8080 + node_id;
+        if (node_id == _node_id) {
+            // place holder
 
+            ////////////////////////////////////////////////////////////////
+            continue;
+        }
         // Create a TCP client to connect to the server
         TCP_Client client(hostname, port, _log_file);
 
