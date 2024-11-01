@@ -40,7 +40,7 @@ int TCP_Client::send_request(const std::string& request) {
 int TCP_Client::receive_response(char* buffer, int buffer_size) {
     int bytes_received = read(sockfd, buffer, buffer_size);
     if (bytes_received >= 0) {
-        buffer[bytes_received] = '\0';  // Null-terminate for easy string handling
+        buffer[bytes_received] = '\0';
     }
     return bytes_received;
 }

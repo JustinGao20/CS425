@@ -37,7 +37,8 @@ public:
     int store();
 
     int ls(const std::string& HyDFSfilename);
-
+    
+    int list_mem_ids();
 private:
     Node* _node;
     int _node_id;

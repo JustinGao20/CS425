@@ -100,6 +100,11 @@ void Node::command_loop() {
             if (result != 0) {
                 std::cerr << "Error: Could not list files stored on this machine." << std::endl;
             }
+        } else if (command == "list_mem_ids") {
+            int result = _fs->list_mem_ids();
+            if (result != 0) {
+                std::cerr << "Error: Could not list membership IDs on the ring." << std::endl;
+            }
         } else if (command == "exit") {
             break;
         } else {

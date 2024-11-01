@@ -217,7 +217,7 @@ int file_system::ls(const std::string& HyDFSfilename) {
         TCP_Client client(hostname, port, _log_file);
 
         // Send CHECK request to see if the file exists on this server
-        std::string request = "CHECK " + HyDFSfilename + "\n";
+        std::string request = "CHECK " + directory + "/" + HyDFSfilename + "\n";
         if (!client.send_request(request)) {
             std::cerr << "Failed to send file existence check request to " << hostname << std::endl;
             continue;  // Skip this server on failure
@@ -273,6 +273,32 @@ int file_system::store() {
             // Print the file's name and its ID on the ring
             std::cout << "File: " << filename << ", ID on ring: " << file_id << std::endl;
         }
+    }
+
+    return 0;
+}
+
+// List all nodes in the membership list with their ring IDs, sorted by ring ID
+int file_system::list_mem_ids() {
+    // Vector to store each node with its calculated ring ID
+    vector<pair<int, pair<string, int>>> nodes;
+
+    for (const auto& server : servers) {
+        int ring_id = hash_function(server.second.first);  // Hash the host name for ring ID
+        nodes.push_back({ring_id, server.second});  // Store ring ID and server info
+    }
+
+    // Sort nodes by ring ID
+    sort(nodes.begin(), nodes.end(), [](const auto& a, const auto& b) {
+        return a.first < b.first;
+    });
+
+    // Output the list of members with their ring IDs
+    std::cout << "Membership list with ring IDs (sorted by ring ID):" << std::endl;
+    for (const auto& node : nodes) {
+        std::cout << "Host Name: " << node.second.first
+                  << ", Node ID: " << node.second.second
+                  << ", Ring ID: " << node.first << std::endl;
     }
 
     return 0;
