@@ -2,10 +2,13 @@
 #define TCP_SERVER_H
 
 #include <iostream>
+#include <map>
 #include <thread>
 #include <netinet/in.h>
 #include <sys/stat.h>  // For creating directories
 #include <sys/types.h> // For directory operations
+#include <shared_mutex>
+#include <mutex>
 
 class TCP_Server {
 public:
@@ -14,6 +17,7 @@ public:
     void stop();  // Stops the server
 
 private:
+    std::map<std::string, std::shared_mutex> file_mutexes;
     std::ofstream& _log_file;
     const std::string directory = "HyDFS"; // Directory where files will be stored
     int server_fd, new_socket;

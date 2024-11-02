@@ -76,7 +76,7 @@ int TCP_Server::handle_client(int client_socket) {
             close(client_socket);
             return -1;
         } else if (bytes_read == 0) {
-            std::cerr << "Client disconnected prematurely" << std::endl;
+            // std::cerr << "Client disconnected prematurely" << std::endl;
             if (output_file.is_open()) output_file.close();
             close(client_socket);
             return -1;
@@ -107,14 +107,30 @@ int TCP_Server::handle_client(int client_socket) {
                     filesize = std::stoi(size_str);
 
                     std::string full_path = directory + "/" + filename;
-                    output_file.open(full_path, std::ios::binary);
-                    if (!output_file.is_open()) {
-                        std::cerr << "Error opening file for writing" << std::endl;
-                        close(client_socket);
-                        return -1;
+                    {
+                        std::unique_lock<std::shared_mutex> lock(file_mutexes[filename]);
+                        output_file.open(full_path, std::ios::binary);
+                        if (!output_file.is_open()) {
+                            std::cerr << "Error opening file for writing" << std::endl;
+                            close(client_socket);
+                            return -1;
+                        }
+                        header_parsed = true;
+                        file_transfer = true;
+
+                        if (file_transfer && !accumulated_data.empty()) {
+                            std::streamsize bytes_to_write = std::min(filesize - total_bytes_received, static_cast<std::streamsize>(accumulated_data.size()));
+                            output_file.write(accumulated_data.c_str(), bytes_to_write);
+                            total_bytes_received += bytes_to_write;
+                            accumulated_data.erase(0, bytes_to_write);
+
+                            if (total_bytes_received >= filesize) {
+                                _log_file << "File transfer complete" << std::endl;
+                                break;
+                            }
+                        }
+                        output_file.close();
                     }
-                    header_parsed = true;
-                    file_transfer = true;
                 }
 
                 // Handle GET
@@ -128,31 +144,33 @@ int TCP_Server::handle_client(int client_socket) {
                         close(client_socket);
                         return 0;
                     }
-
-                    std::ifstream input_file(full_path, std::ios::binary | std::ios::ate);
-                    if (!input_file.is_open()) {
-                        std::cerr << "Error opening file for reading" << std::endl;
-                        close(client_socket);
-                        return -1;
-                    }
-
-                    filesize = input_file.tellg();
-                    input_file.seekg(0, std::ios::beg);
-                    std::string response = "SIZE " + std::to_string(filesize) + "\n";
-                    send(client_socket, response.c_str(), response.size(), 0);
-
-                    while (input_file) {
-                        input_file.read(buffer, sizeof(buffer));
-                        ssize_t bytes_to_send = input_file.gcount();
-                        ssize_t bytes_sent = send(client_socket, buffer, bytes_to_send, 0);
-                        if (bytes_sent < 0) {
-                            perror("Error sending file content");
-                            input_file.close();
+                    {
+                        std::shared_lock<std::shared_mutex> lock(file_mutexes[filename]);
+                        std::ifstream input_file(full_path, std::ios::binary | std::ios::ate);
+                        if (!input_file.is_open()) {
+                            std::cerr << "Error opening file for reading" << std::endl;
                             close(client_socket);
                             return -1;
                         }
+
+                        filesize = input_file.tellg();
+                        input_file.seekg(0, std::ios::beg);
+                        std::string response = "SIZE " + std::to_string(filesize) + "\n";
+                        send(client_socket, response.c_str(), response.size(), 0);
+
+                        while (input_file) {
+                            input_file.read(buffer, sizeof(buffer));
+                            ssize_t bytes_to_send = input_file.gcount();
+                            ssize_t bytes_sent = send(client_socket, buffer, bytes_to_send, 0);
+                            if (bytes_sent < 0) {
+                                perror("Error sending file content");
+                                input_file.close();
+                                close(client_socket);
+                                return -1;
+                            }
+                        }
+                        input_file.close();
                     }
-                    input_file.close();
                     close(client_socket);
                     return 0;
 
@@ -172,39 +190,40 @@ int TCP_Server::handle_client(int client_socket) {
                         close(client_socket);
                         return 0;  // End the connection after responding
                     }
-
-                    // Open file in append mode
-                    std::ofstream output_file(full_path, std::ios::binary | std::ios::app);
-                    if (!output_file.is_open()) {
-                        std::cerr << "Error opening file for appending: " << full_path << std::endl;
-                        close(client_socket);
-                        return -1;
-                    }
-
-                    // Confirm file exists and ready for append
-                    std::string response = "APPEND_READY";
-                    send(client_socket, response.c_str(), response.size(), 0);
-
-                    // Receive and append content
-                    std::streamsize total_bytes_received = 0;
-                    while (total_bytes_received < filesize) {
-                        int bytes_read = read(client_socket, buffer, sizeof(buffer));
-                        if (bytes_read < 0) {
-                            std::cerr << "Error reading append content from client" << std::endl;
-                            output_file.close();
+                    {
+                        // Lock the file for APPEND operation
+                        std::unique_lock<std::shared_mutex> lock(file_mutexes[filename]);
+                        // Open file in append mode
+                        std::ofstream output_file(full_path, std::ios::binary | std::ios::app);
+                        if (!output_file.is_open()) {
+                            std::cerr << "Error opening file for appending: " << full_path << std::endl;
                             close(client_socket);
                             return -1;
                         }
-                        output_file.write(buffer, bytes_read);
-                        total_bytes_received += bytes_read;
-                    }
 
-                    output_file.close();
-                    _log_file << "Appended content to file " << filename << " (" << total_bytes_received << " bytes received)." << std::endl;
+                        // Confirm file exists and ready for append
+                        std::string response = "APPEND_READY";
+                        send(client_socket, response.c_str(), response.size(), 0);
+
+                        // Receive and append content
+                        std::streamsize total_bytes_received = 0;
+                        while (total_bytes_received < filesize) {
+                            int bytes_read = read(client_socket, buffer, sizeof(buffer));
+                            if (bytes_read < 0) {
+                                std::cerr << "Error reading append content from client" << std::endl;
+                                output_file.close();
+                                close(client_socket);
+                                return -1;
+                            }
+                            output_file.write(buffer, bytes_read);
+                            total_bytes_received += bytes_read;
+                        }
+                        output_file.close();
+                        _log_file << "Appended content to file " << filename << " (" << total_bytes_received << " bytes received)." << std::endl;
+                    }
                     close(client_socket);
                     return 0;  // End the connection after appending
                 }
-
                 else {
                     std::cerr << "Invalid header format" << std::endl;
                     close(client_socket);
@@ -214,21 +233,7 @@ int TCP_Server::handle_client(int client_socket) {
                 continue;
             }
         }
-
-        if (file_transfer && !accumulated_data.empty()) {
-            std::streamsize bytes_to_write = std::min(filesize - total_bytes_received, static_cast<std::streamsize>(accumulated_data.size()));
-            output_file.write(accumulated_data.c_str(), bytes_to_write);
-            total_bytes_received += bytes_to_write;
-            accumulated_data.erase(0, bytes_to_write);
-
-            if (total_bytes_received >= filesize) {
-                _log_file << "File transfer complete" << std::endl;
-                break;
-            }
-        }
     }
-
-    if (output_file.is_open()) output_file.close();
     close(client_socket);
     return 0;
 }
