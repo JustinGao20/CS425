@@ -66,7 +66,7 @@ int TCP_Server::handle_client(int client_socket) {
 
     bool file_transfer = false;
     std::ofstream output_file;
-    std::string full_path
+    std::string full_path;
     while (true) {
         int bytes_read = read(client_socket, buffer, sizeof(buffer));
         if (bytes_read < 0) {
