@@ -25,7 +25,7 @@ public:
     void add_server(string host_name, int node_id);
 
     // delete a server from the ring
-    void delete_server(string host_name);
+    void delete_server(string failed_server_host_name);
 
     // File operations
     int create_file(const string& localfilename, const string& HyDFSfilename);

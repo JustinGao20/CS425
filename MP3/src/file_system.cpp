@@ -23,10 +23,105 @@ void file_system::add_server(string host_name, int node_id) {
 }
 
 // Remove a server from the ring
-void file_system::delete_server(string host_name) {
-    int hash_value = hash_function(host_name);
-    _log_file << "delete server: " << servers[hash_value].second << endl; 
-    servers.erase(hash_value);
+void file_system::delete_server(string failed_server_host_name) {
+    int failed_server_hash = hash_function(failed_server_host_name);
+
+    _log_file << "Deleting server with hostname: " << failed_server_host_name << " and hash: " << failed_server_hash << endl;
+
+    // Check if the server exists before deleting
+    auto failed_server_it = servers.find(failed_server_hash);
+    if (failed_server_it == servers.end()) {
+        _log_file << "Server with hostname " << failed_server_host_name << " not found in the ring." << endl;
+        return;
+    }
+
+    int failed_server_node_id = failed_server_it->second.second;
+
+    // Identify files that need re-replication
+    std::vector<std::string> files_to_replicate;
+
+    for (const auto& entry : std::filesystem::directory_iterator(directory)) {
+        if (!entry.is_regular_file()) {
+            continue;
+        }
+
+        std::string filename = entry.path().filename().string();
+        int file_hash = hash_function(filename);
+        std::vector<int> successors = get_successor_servers(file_hash);
+
+        // Check if the failed server was a replica for this file
+        for (const int& server_hash : successors) {
+            if (server_hash == failed_server_hash) {
+                files_to_replicate.push_back(filename);
+                break; // No need to check further successors for this file
+            }
+        }
+    }
+
+    // Remove the server from the ring
+    servers.erase(failed_server_it);
+    _log_file << "Server " << failed_server_node_id << " deleted from the ring." << endl;
+
+    // Re-replicate files
+    for (const auto& filename : files_to_replicate) {
+        int file_hash = hash_function(filename);
+        std::vector<int> successors = get_successor_servers(file_hash);
+        
+        // Identify new set of replicas after deletion
+        std::vector<std::pair<std::string, int>> current_replicas;
+        for (const int& server_hash : successors) {
+            auto server_it = servers.find(server_hash);
+            if (server_it != servers.end()) {
+                std::string hostname = server_it->second.first;
+                int node_id = server_it->second.second;
+
+                // Check if this server already holds the file
+                if (node_id == _node_id && std::filesystem::exists(directory + "/" + filename)) {
+                    current_replicas.emplace_back(hostname, node_id);
+                } else {
+                    int port = 8080 + node_id;
+                    TCP_Client client(hostname, port, _log_file);
+                    if (client.check_file_exists(filename) == 0) {
+                        current_replicas.emplace_back(hostname, node_id);
+                    }
+                }
+
+                if (current_replicas.size() >= static_cast<std::size_t>(REPLICATION_FACTOR)) {
+                    break; // Stop if we already have enough replicas
+                }
+            }
+        }
+
+        // Re-replicate the file if not enough replicas are found
+        if (current_replicas.size() < static_cast<std::size_t>(REPLICATION_FACTOR)) {
+            for (const int& server_hash : successors) {
+                auto server_it = servers.find(server_hash);
+                if (server_it == servers.end()) continue;
+
+                std::string target_hostname = server_it->second.first;
+                int target_node_id = server_it->second.second;
+
+                // Skip if this server already has the file
+                if (std::find_if(current_replicas.begin(), current_replicas.end(),
+                                 [target_node_id](const auto& pair) { return pair.second == target_node_id; }) != current_replicas.end()) {
+                    continue;
+                }
+
+                // Perform re-replication
+                _log_file << "Re-replicating file " << filename << " to server " << target_hostname << std::endl;
+
+                if (!current_replicas.empty()) {
+                    auto source_replica = current_replicas.front();
+                    if (source_replica.second == _node_id) {
+                        // Local to remote re-replication
+                        TCP_Client client(target_hostname, 8080 + target_node_id, _log_file);
+                        client.send_file(directory + "/" + filename, filename);
+                    } 
+                    _log_file << "Re-replication of file " << filename << " to " << target_hostname << " completed." << std::endl;
+                }
+            }
+        }
+    }
 }
 
 int file_system::hash_function(const string& key) {
