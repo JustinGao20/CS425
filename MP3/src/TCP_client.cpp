@@ -103,7 +103,7 @@ int TCP_Client::send_file(const std::string& localfilename, const std::string& H
         }
     }
 
-    _log_file << "File transfer complete." << std::endl;
+    // _log_file << "File transfer complete." << std::endl;
     file.close();
     return 0;
 }
@@ -208,6 +208,6 @@ void TCP_Client::close_connection() {
     if (sockfd >= 0) {
         close(sockfd);
         sockfd = -1;
-        _log_file << "Connection closed." << std::endl;
+        // _log_file << "Connection closed." << std::endl;
     }
 }

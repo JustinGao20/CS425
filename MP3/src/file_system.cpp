@@ -81,7 +81,7 @@ void file_system::delete_server(string failed_server_host_name) {
                 } else {
                     int port = 8080 + node_id;
                     TCP_Client client(hostname, port, _log_file);
-                    if (client.check_file_exists(filename) == 0) {
+                    if (client.check_file_exists(filename) < 0) {
                         current_replicas.emplace_back(hostname, node_id);
                     }
                 }
@@ -111,13 +111,18 @@ void file_system::delete_server(string failed_server_host_name) {
                 _log_file << "Re-replicating file " << filename << " to server " << target_hostname << std::endl;
 
                 if (!current_replicas.empty()) {
-                    auto source_replica = current_replicas.front();
-                    if (source_replica.second == _node_id) {
-                        // Local to remote re-replication
-                        TCP_Client client(target_hostname, 8080 + target_node_id, _log_file);
-                        client.send_file(directory + "/" + filename, filename);
-                    } 
-                    _log_file << "Re-replication of file " << filename << " to " << target_hostname << " completed." << std::endl;
+                    for (auto source_replica : current_replicas) {
+                        if (source_replica.second == _node_id) {
+                            // Local to remote re-replication
+                            TCP_Client client(target_hostname, 8080 + target_node_id, _log_file);
+                            if (client.check_file_exists(filename) < 0) {
+                                _log_file << "file " << filename << "already replicated" << std::endl;
+                            } else {
+                                client.send_file(directory + "/" + filename, filename);
+                            }
+                        } 
+                        _log_file << "Re-replication of file " << filename << " to " << target_hostname << " completed." << std::endl;
+                    }
                 }
             }
         }
