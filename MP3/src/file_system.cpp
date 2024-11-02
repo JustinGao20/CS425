@@ -115,9 +115,6 @@ void file_system::delete_server(string failed_server_host_name) {
                         if (source_replica.second == _node_id) {
                             // Local to remote re-replication
                             TCP_Client client(target_hostname, 8080 + target_node_id, _log_file);
-                            if (client.check_file_exists(filename) < 0) {
-                                continue;
-                            }
                             client.send_file(directory + "/" + filename, filename);
                         } 
                         _log_file << "Re-replication of file " << filename << " to " << target_hostname << " completed." << std::endl;

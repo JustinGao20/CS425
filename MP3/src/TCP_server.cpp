@@ -93,9 +93,12 @@ int TCP_Server::handle_client(int client_socket) {
 
                 if (header.find("CHECK") == 0) {
                     filename = header.substr(6);
-                    std::string full_path = directory + "/" + filename;
-                    std::string response = file_exists(full_path) ? "EXISTS" : "NOT_FOUND";
-                    send(client_socket, response.c_str(), response.size(), 0);
+                    {
+                        std::shared_lock<std::shared_mutex> lock(file_mutexes[filename]);
+                        std::string full_path = directory + "/" + filename;
+                        std::string response = file_exists(full_path) ? "EXISTS" : "NOT_FOUND";
+                        send(client_socket, response.c_str(), response.size(), 0);
+                    }
                     close(client_socket);
                     return 0;
                 }
@@ -105,7 +108,6 @@ int TCP_Server::handle_client(int client_socket) {
                     filename = header.substr(9, header.find(" SIZE") - 9);
                     std::string size_str = header.substr(header.find("SIZE") + 5);
                     filesize = std::stoi(size_str);
-
                     std::string full_path = directory + "/" + filename;
                     {
                         std::unique_lock<std::shared_mutex> lock(file_mutexes[filename]);
@@ -117,13 +119,11 @@ int TCP_Server::handle_client(int client_socket) {
                         }
                         header_parsed = true;
                         file_transfer = true;
-
                         if (file_transfer && !accumulated_data.empty()) {
                             std::streamsize bytes_to_write = std::min(filesize - total_bytes_received, static_cast<std::streamsize>(accumulated_data.size()));
                             output_file.write(accumulated_data.c_str(), bytes_to_write);
                             total_bytes_received += bytes_to_write;
                             accumulated_data.erase(0, bytes_to_write);
-
                             if (total_bytes_received >= filesize) {
                                 _log_file << "File transfer complete" << std::endl;
                                 break;

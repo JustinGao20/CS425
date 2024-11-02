@@ -4,3 +4,4 @@ server
 grep_output.txt
 node
 *.log
+HyDFS/*
