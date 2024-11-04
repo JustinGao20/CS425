@@ -281,10 +281,10 @@ int file_system::get_file(const std::string& HyDFSfilename, const std::string& l
                 dest << src.rdbuf();
                 src.close();
                 dest.close();
-                _log_file << "File " << HyDFSfilename << " successfully copied to " << localfilename << "." << std::endl;
+                std::cout << "File " << HyDFSfilename << " retrieved from server: " << node_id << std::endl;
                 return 0;
             } else {
-                _log_file << "File " << HyDFSfilename << " not found locally on this server." << std::endl;
+                std::cout << "File " << HyDFSfilename << " not found locally on this server." << std::endl;
             }
             continue;
         }
@@ -297,12 +297,12 @@ int file_system::get_file(const std::string& HyDFSfilename, const std::string& l
             delete client;
             continue;
         } else {
-            _log_file << "File " << HyDFSfilename << " retrieved from server: " << server_hash << std::endl;
+            std::cout << "File " << HyDFSfilename << " retrieved from server: " << node_id << std::endl;
             delete client;
             return 0;
         }
     }
-    _log_file << "File " << HyDFSfilename << " not found on any replica servers." << std::endl;
+    std::cout << "File " << HyDFSfilename << " not found on any replica servers." << std::endl;
     return -1;
 }
 
@@ -477,3 +477,46 @@ int file_system::list_mem_ids() {
 
     return 0;
 }
+
+// Multiappend to launches appends from multiple VMs to a filename
+int file_system::multiappend(const std::string& filename, const std::vector<int>& vm_ids, const std::vector<std::string>& localfilenames) {
+    if (vm_ids.size() != localfilenames.size()) {
+        std::cerr << "Mismatch in number of VMs and local files provided for multiappend." << std::endl;
+        return -1;
+    }
+
+    int hash_value = hash_function(filename);
+    vector<int> successors = get_successor_servers(hash_value);
+    std::vector<std::thread> append_threads;
+    
+    // Launch append operations for each VM in parallel
+    for (size_t i = 0; i < vm_ids.size(); ++i) {
+        int vm_id = vm_ids[i];
+        std::string localfilename = localfilenames[i];
+        
+        append_threads.emplace_back([=]() {
+            std::string hostname = servers[vm_id].first;
+            int port = 8080 + vm_id;
+            TCP_Client* client = new TCP_Client(hostname, port, _log_file);
+            
+            // Perform the append operation from each VM
+            if (client->append_file(localfilename, filename) < 0) {
+                _log_file << "Failed to append " << localfilename << " to " << filename << " from VM " << vm_id << std::endl;
+            } else {
+                _log_file << "Appended " << localfilename << " to " << filename << " from VM " << vm_id << " successfully." << std::endl;
+            }
+
+            delete client;
+        });
+    }
+
+    // Wait for all threads to complete
+    for (auto& t : append_threads) {
+        if (t.joinable()) {
+            t.join();
+        }
+    }
+
+    return 0;
+}
+

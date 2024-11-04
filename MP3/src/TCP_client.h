@@ -16,10 +16,6 @@ public:
 
     bool is_connected() const;
 
-    int send_request(const std::string& request);
-
-    int receive_response(char* buffer, int buffer_size);
-
     int send_file(const std::string& localfilename, const std::string& HyDFSfilename);
 
     int get_file(const std::string& HyDFSfilename, const std::string& localfilename);

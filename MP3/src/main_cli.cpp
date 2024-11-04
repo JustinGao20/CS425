@@ -65,9 +65,9 @@ void Node::command_loop() {
                 std::cout << "Usage: get <HyDFSfilename> <localfilename>" << std::endl;
             } else {
                 if (_fs->get_file(HyDFSfilename, localfilename) == 0) {
-                    log_file << "File " << HyDFSfilename << " retrieved successfully to " << localfilename << "." << std::endl;
+                    std::cout << "File " << HyDFSfilename << " retrieved successfully to " << localfilename << "." << std::endl;
                 } else {
-                    log_file << "Failed to retrieve file " << HyDFSfilename << "." << std::endl;
+                    std::cout << "Failed to retrieve file " << HyDFSfilename << "." << std::endl;
                 }
             }
         } else if (command.rfind("append ", 0) == 0) {
@@ -80,11 +80,37 @@ void Node::command_loop() {
                 std::cout << "Usage: append <localfilename> <HyDFSfilename>" << std::endl;
             } else {
                 if (_fs->append_file(localfilename, HyDFSfilename) == 0) {
-                    log_file << "File " << localfilename << " appended successfully to " << HyDFSfilename << "." << std::endl;
+                    std::cout << "File " << localfilename << " appended successfully to " << HyDFSfilename << "." << std::endl;
                 } else {
-                    log_file << "Failed to append file " << localfilename << " to " << HyDFSfilename << "." << std::endl;
+                    std::cout << "Failed to append file " << localfilename << " to " << HyDFSfilename << "." << std::endl;
                 }
             }
+        } else if (command.rfind("multiappend ", 0) == 0) {
+            // Multiappend command format: multiappend <HyDFSfilename> <VMi> <localfilei> ... <VMj> <localfilej>
+            std::istringstream iss(command);
+            std::string HyDFSfilename;
+            iss >> command >> HyDFSfilename;
+            
+            std::vector<int> vm_ids;
+            std::vector<std::string> localfilenames;
+            int vm_id;
+            std::string localfilename;
+
+            // Parse VM IDs and corresponding local file names
+            while (iss >> vm_id >> localfilename) {
+                vm_ids.push_back(vm_id);
+                localfilenames.push_back(localfilename);
+            }
+
+            if (HyDFSfilename.empty() || vm_ids.empty() || localfilenames.empty()) {
+                std::cout << "Usage: multiappend <HyDFSfilename> <VMi> <localfilei> ... <VMj> <localfilej>" << std::endl;
+            } else {
+                if (_fs->multiappend(HyDFSfilename, vm_ids, localfilenames) == 0) {
+                    std::cout << "Multiappend completed successfully for " << HyDFSfilename << "." << std::endl;
+                } else {
+                    std::cout << "Failed to perform multiappend on " << HyDFSfilename << "." << std::endl;
+                }
+            } 
         } else if (command.rfind("ls ", 0) == 0) {
             std::string filename = command.substr(3);
             if (filename.empty()) {

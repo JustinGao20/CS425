@@ -28,7 +28,6 @@ TCP_Client::TCP_Client(const std::string& hostname, int port, std::ofstream& log
 
     // Set the connection flag to true if successful
     connected = true;
-    _log_file << "Connected to server at " << ip << ":" << port << std::endl;
 }
 
 TCP_Client::~TCP_Client() {
@@ -37,21 +36,6 @@ TCP_Client::~TCP_Client() {
 
 bool TCP_Client::is_connected() const {
     return connected;
-}
-
-int TCP_Client::send_request(const std::string& request) {
-    if (send(sockfd, request.c_str(), request.size(), 0) < 0) {
-        return -1;
-    }
-    return 0;
-}
-
-int TCP_Client::receive_response(char* buffer, int buffer_size) {
-    int bytes_received = read(sockfd, buffer, buffer_size);
-    if (bytes_received >= 0) {
-        buffer[bytes_received] = '\0';
-    }
-    return bytes_received;
 }
 
 int TCP_Client::check_file_exists(const std::string& filename) {
