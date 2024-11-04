@@ -1,7 +1,5 @@
 #include "file_system.h"
-#include "TCP_server.h"
-#include "TCP_client.h"
-#include "node.h" 
+#include "node.h"
 
 using namespace std;
 
@@ -10,9 +8,17 @@ file_system::file_system(Node* node, int node_id, std::ofstream& log_file) :
     _node_id(node_id),
     _log_file(log_file) {
     int port = 8080 + _node_id;
-    auto server = new TCP_Server(port, _log_file);
+    server = new TCP_Server(port, _log_file);
     std::thread server_thread(&TCP_Server::start, server);
     server_thread.detach();
+}
+
+file_system::~file_system() {
+    _log_file << "Shutting down file system for node " << _node_id << std::endl;
+    if (server) {
+        delete server;
+        server = nullptr;
+    }
 }
 
 // Add a server to the ring

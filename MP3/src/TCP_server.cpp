@@ -34,6 +34,14 @@ TCP_Server::TCP_Server(int port, std::ofstream& log_file) :
     }
 }
 
+TCP_Server::~TCP_Server() {
+    // Log the server shutdown
+    _log_file << "Shutting down TCP server." << std::endl;
+
+    // Stop accepting new connections and close the server socket
+    stop();
+}
+
 void TCP_Server::start() {
     _log_file << "TCP Server started, waiting for connections..." << std::endl;
 

@@ -12,6 +12,8 @@
 #include <openssl/sha.h>
 #include <cstring>
 #include <filesystem>
+#include "TCP_server.h"
+#include "TCP_client.h"
 
 using namespace std;
 
@@ -20,6 +22,8 @@ class Node;
 class file_system {
 public:
     file_system(Node* node, int node_id, std::ofstream& log_file);
+
+    ~file_system();
 
     // Add a server to the ring
     void add_server(string host_name, int node_id);
@@ -39,10 +43,13 @@ public:
     int ls(const std::string& HyDFSfilename);
     
     int list_mem_ids();
+
 private:
     Node* _node;
     int _node_id;
+    TCP_Server* server;
     std::ofstream& _log_file;
+
     //Used to keep track the locations of the servers
     map<int, pair<string, int>> servers; // Map of hash values to servers
     unsigned int RING_SIZE = (1 << 10) - 1; // ring size (0 to 1023)
