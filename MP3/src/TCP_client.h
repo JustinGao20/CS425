@@ -14,6 +14,8 @@ public:
     TCP_Client(const std::string& hostname, int port, std::ofstream& log_file);
     ~TCP_Client();
 
+    bool is_connected() const;
+
     int send_request(const std::string& request);
 
     int receive_response(char* buffer, int buffer_size);
@@ -31,6 +33,7 @@ private:
     std::ofstream& _log_file;
     int sockfd;
     struct sockaddr_in server_addr;
+    bool connected;
 };
 
 #endif // TCP_CLIENT_H

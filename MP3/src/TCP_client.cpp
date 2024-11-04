@@ -1,33 +1,42 @@
 #include "TCP_client.h"
 #include "addr_util.h"
 
-TCP_Client::TCP_Client(const std::string& hostname, int port, std::ofstream& log_file):
-    _log_file(log_file) {
+TCP_Client::TCP_Client(const std::string& hostname, int port, std::ofstream& log_file)
+    : _log_file(log_file), connected(false) {
     sockfd = socket(AF_INET, SOCK_STREAM, 0);
     if (sockfd < 0) {
-        perror("Socket failed");
-        exit(EXIT_FAILURE);
+        _log_file << "Socket creation failed" << std::endl;
+        return;
     }
 
     std::string ip = get_addr(hostname);  // Use helper function to resolve hostname
     if (ip.empty()) {
-        std::cerr << "Failed to resolve hostname." << std::endl;
-        exit(EXIT_FAILURE);
+        _log_file << "Failed to resolve hostname: " << hostname << std::endl;
+        return;
     }
 
     server_addr.sin_family = AF_INET;
     server_addr.sin_port = htons(port);
     inet_pton(AF_INET, ip.c_str(), &server_addr.sin_addr);
 
-    // Connect to the server
+    // Attempt to connect to the server
     if (connect(sockfd, (struct sockaddr*)&server_addr, sizeof(server_addr)) < 0) {
-        perror("Connection failed");
-        exit(EXIT_FAILURE);
+        _log_file << "Connection failed: " << strerror(errno) << std::endl;
+        close(sockfd);  // Clean up the socket on failure
+        return;
     }
+
+    // Set the connection flag to true if successful
+    connected = true;
+    _log_file << "Connected to server at " << ip << ":" << port << std::endl;
 }
 
 TCP_Client::~TCP_Client() {
     close_connection();
+}
+
+bool TCP_Client::is_connected() const {
+    return connected;
 }
 
 int TCP_Client::send_request(const std::string& request) {

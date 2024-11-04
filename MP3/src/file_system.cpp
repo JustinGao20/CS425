@@ -42,7 +42,6 @@ void file_system::delete_server(string failed_server_host_name) {
     }
 
     int failed_server_node_id = failed_server_it->second.second;
-
     // Identify files that need re-replication
     std::vector<std::string> files_to_replicate;
 
@@ -80,7 +79,6 @@ void file_system::delete_server(string failed_server_host_name) {
             if (server_it != servers.end()) {
                 std::string hostname = server_it->second.first;
                 int node_id = server_it->second.second;
-
                 // Check if this server already holds the file
                 if (node_id == _node_id && std::filesystem::exists(directory + "/" + filename)) {
                     current_replicas.emplace_back(hostname, node_id);
@@ -120,10 +118,14 @@ void file_system::delete_server(string failed_server_host_name) {
                     for (auto source_replica : current_replicas) {
                         if (source_replica.second == _node_id) {
                             // Local to remote re-replication
-                            TCP_Client client(target_hostname, 8080 + target_node_id, _log_file);
-                            client.send_file(directory + "/" + filename, filename);
+                            TCP_Client* client = new TCP_Client(target_hostname, 8080 + target_node_id, _log_file);
+                            if (client->send_file(directory + "/" + filename, filename) < 0) {
+                                _log_file << "Re-replication of file " << filename << " to " << target_hostname << " failed." << std::endl;
+                            } else {
+                                _log_file << "Re-replication of file " << filename << " to " << target_hostname << " completed." << std::endl;
+                            }
+                            delete client;
                         } 
-                        _log_file << "Re-replication of file " << filename << " to " << target_hostname << " completed." << std::endl;
                     }
                 }
             }
@@ -223,6 +225,7 @@ int file_system::create_file(const string& localfilename, const string& HyDFSfil
             delete client;
             return -1;
         }
+        delete client;
     }
     for (const int& server_hash : successors) {
         string hostname = servers[server_hash].first;
@@ -239,10 +242,12 @@ int file_system::create_file(const string& localfilename, const string& HyDFSfil
         // Send the file to each successor server
         if (client->send_file(localfilename, HyDFSfilename) < 0) {
             _log_file << "Failed to send file " << HyDFSfilename << " to server: " << server_hash << endl;
+            delete client;
+            return -1;
         } else {
             _log_file << "File " << HyDFSfilename << " successfully sent to server: " << server_hash << endl;
+            delete client;
         }
-        delete client;
     }
     return 0;
 }
@@ -287,9 +292,13 @@ int file_system::get_file(const std::string& HyDFSfilename, const std::string& l
         // Remote server
         int port = 8080 + node_id;
         // Request the file from the successor node via TCP
-        TCP_Client client(hostname, port, _log_file);
-        if (client.get_file(HyDFSfilename, localfilename) == 0) {
+        TCP_Client* client = new TCP_Client(hostname, port, _log_file);
+        if (client->get_file(HyDFSfilename, localfilename) < 0) {
+            delete client;
+            continue;
+        } else {
             _log_file << "File " << HyDFSfilename << " retrieved from server: " << server_hash << std::endl;
+            delete client;
             return 0;
         }
     }
@@ -350,13 +359,14 @@ int file_system::append_file(const std::string& localfilename, const std::string
         // Remote server
         int port = 8080 + node_id;
         // Append the file to the successor node via TCP
-        TCP_Client client(hostname, port, _log_file);
-        if (client.append_file(append_content, HyDFSfilename) == 0) {
-            _log_file << "Appended to file " << HyDFSfilename << " on server: " << server_hash << std::endl;
-        } else {
+        TCP_Client* client = new TCP_Client(hostname, port, _log_file);
+        if (client->append_file(append_content, HyDFSfilename) < 0) {
             std::cerr << "Failed to append to file " << HyDFSfilename << " on server: " << server_hash << std::endl;
             all_appended = false;  // Mark failure if any server fails
+        } else {
+            _log_file << "Appended to file " << HyDFSfilename << " on server: " << server_hash << std::endl;
         }
+        delete client;
     }
 
     if (!all_appended) {
@@ -394,29 +404,12 @@ int file_system::ls(const std::string& HyDFSfilename) {
         }
 
         // Remote server
-        // Create a TCP client to connect to the server
-        TCP_Client client(hostname, port, _log_file);
-
-        // Send CHECK request to see if the file exists on this server
-        std::string request = "CHECK " + HyDFSfilename + "\n";
-        if (client.send_request(request) < 0) {
-            std::cerr << "Failed to send file existence check request to " << hostname << std::endl;
-            continue;  // Skip this server on failure
+        TCP_Client* client = new TCP_Client(hostname, port, _log_file);
+        if (client->check_file_exists(HyDFSfilename) < 0) {
+            // If the file exists, add the server to the storage locations list
+            storage_locations.emplace_back(hostname, node_id);
         }
-
-        // Receive server response
-        char buffer[1024];
-        int bytes_received = client.receive_response(buffer, sizeof(buffer) - 1);
-        if (bytes_received <= 0) {
-            std::cerr << "Error receiving response from server: " << hostname << std::endl;
-            continue;  // Skip this server on failure
-        }
-
-        // Check if the response indicates the file exists
-        std::string response(buffer);
-        if (response == "EXISTS") {
-            storage_locations.emplace_back(hostname, node_id);  // Add server to list if file exists
-        }
+        delete client;
     }
 
     // Output the results
