@@ -45,7 +45,7 @@ public:
     int list_mem_ids();
 
     int multiappend(const std::string& filename, const std::vector<int>& vm_ids, const std::vector<std::string>& localfilenames);
-    
+
 private:
     Node* _node;
     int _node_id;
@@ -63,6 +63,19 @@ private:
 
     //Find the successors for Replication
     vector<int> get_successor_servers(int hash_value) const;
+
+    std::unordered_map<int, std::string> full_membership_list = {
+        {1, "fa24-cs425-4701.cs.illinois.edu"},
+        {2, "fa24-cs425-4702.cs.illinois.edu"},
+        {3, "fa24-cs425-4703.cs.illinois.edu"},
+        {4, "fa24-cs425-4704.cs.illinois.edu"},
+        {5, "fa24-cs425-4705.cs.illinois.edu"},
+        {6, "fa24-cs425-4706.cs.illinois.edu"},
+        {7, "fa24-cs425-4707.cs.illinois.edu"},
+        {8, "fa24-cs425-4708.cs.illinois.edu"},
+        {9, "fa24-cs425-4709.cs.illinois.edu"},
+        {10, "fa24-cs425-4710.cs.illinois.edu"}
+    };
 };
 
 #endif // FILE_SYSTEM_H

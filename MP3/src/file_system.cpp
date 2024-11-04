@@ -488,24 +488,36 @@ int file_system::multiappend(const std::string& filename, const std::vector<int>
     int hash_value = hash_function(filename);
     vector<int> successors = get_successor_servers(hash_value);
     std::vector<std::thread> append_threads;
-    
+
     // Launch append operations for each VM in parallel
     for (size_t i = 0; i < vm_ids.size(); ++i) {
         int vm_id = vm_ids[i];
         std::string localfilename = localfilenames[i];
-        
-        append_threads.emplace_back([=]() {
-            std::string hostname = servers[vm_id].first;
+
+        append_threads.emplace_back([=, this]() {
+            std::string hostname = full_membership_list[vm_id];
             int port = 8080 + vm_id;
             TCP_Client* client = new TCP_Client(hostname, port, _log_file);
-            
+
+            std::ifstream local_file(localfilename, std::ios::binary);
+            if (!local_file.is_open()) {
+                std::cerr << "Failed to open local file: " << localfilename << std::endl;
+                _log_file << "Failed to open local file: " << localfilename << " from VM " << vm_id << std::endl;
+                delete client;
+                return;
+            }
+
+            std::stringstream buffer;
+            buffer << local_file.rdbuf();
+            std::string append_content = buffer.str();
+            local_file.close();
+
             // Perform the append operation from each VM
-            if (client->append_file(localfilename, filename) < 0) {
+            if (client->append_file(append_content, filename) < 0) {
                 _log_file << "Failed to append " << localfilename << " to " << filename << " from VM " << vm_id << std::endl;
             } else {
                 _log_file << "Appended " << localfilename << " to " << filename << " from VM " << vm_id << " successfully." << std::endl;
             }
-
             delete client;
         });
     }
@@ -519,4 +531,3 @@ int file_system::multiappend(const std::string& filename, const std::vector<int>
 
     return 0;
 }
-
