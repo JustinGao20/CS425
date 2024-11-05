@@ -479,45 +479,86 @@ int file_system::list_mem_ids() {
 }
 
 // Multiappend to launches appends from multiple VMs to a filename
-int file_system::multiappend(const std::string& filename, const std::vector<int>& vm_ids, const std::vector<std::string>& localfilenames) {
+// int file_system::multiappend(const std::string& filename, const std::vector<int>& vm_ids, const std::vector<std::string>& localfilenames) {
+//     if (vm_ids.size() != localfilenames.size()) {
+//         std::cerr << "Mismatch in number of VMs and local files provided for multiappend." << std::endl;
+//         return -1;
+//     }
+
+//     int hash_value = hash_function(filename);
+//     vector<int> successors = get_successor_servers(hash_value);
+//     std::vector<std::thread> append_threads;
+
+//     // Launch append operations for each VM in parallel
+//     for (size_t i = 0; i < vm_ids.size(); ++i) {
+//         int vm_id = vm_ids[i];
+//         std::string localfilename = localfilenames[i];
+
+//         append_threads.emplace_back([=, this]() {
+//             std::string hostname = full_membership_list[vm_id];
+//             int port = 8080 + vm_id;
+//             TCP_Client* client = new TCP_Client(hostname, port, _log_file);
+
+//             std::ifstream local_file(localfilename, std::ios::binary);
+//             if (!local_file.is_open()) {
+//                 std::cerr << "Failed to open local file: " << localfilename << std::endl;
+//                 _log_file << "Failed to open local file: " << localfilename << " from VM " << vm_id << std::endl;
+//                 delete client;
+//                 return;
+//             }
+
+//             std::stringstream buffer;
+//             buffer << local_file.rdbuf();
+//             std::string append_content = buffer.str();
+//             local_file.close();
+
+//             // Perform the append operation from each VM
+//             if (client->append_file(append_content, filename) < 0) {
+//                 _log_file << "Failed to append " << localfilename << " to " << filename << " from VM " << vm_id << std::endl;
+//             } else {
+//                 _log_file << "Appended " << localfilename << " to " << filename << " from VM " << vm_id << " successfully." << std::endl;
+//             }
+//             delete client;
+//         });
+//     }
+
+//     // Wait for all threads to complete
+//     for (auto& t : append_threads) {
+//         if (t.joinable()) {
+//             t.join();
+//         }
+//     }
+
+//     return 0;
+// }
+
+int file_system::multiappend(const std::string& HyDFSfilename, const std::vector<int>& vm_ids, const std::vector<std::string>& localfilenames) {
     if (vm_ids.size() != localfilenames.size()) {
         std::cerr << "Mismatch in number of VMs and local files provided for multiappend." << std::endl;
         return -1;
     }
 
-    int hash_value = hash_function(filename);
+    int hash_value = hash_function(HyDFSfilename);
     vector<int> successors = get_successor_servers(hash_value);
     std::vector<std::thread> append_threads;
 
-    // Launch append operations for each VM in parallel
+    // Launch append operations for each VM in parallel with an order identifier
     for (size_t i = 0; i < vm_ids.size(); ++i) {
         int vm_id = vm_ids[i];
         std::string localfilename = localfilenames[i];
 
-        append_threads.emplace_back([=, this]() {
-            std::string hostname = full_membership_list[vm_id];
+        append_threads.emplace_back([=, order=i]() {
+            std::string hostname = servers[vm_id].first;
             int port = 8080 + vm_id;
             TCP_Client* client = new TCP_Client(hostname, port, _log_file);
-
-            std::ifstream local_file(localfilename, std::ios::binary);
-            if (!local_file.is_open()) {
-                std::cerr << "Failed to open local file: " << localfilename << std::endl;
-                _log_file << "Failed to open local file: " << localfilename << " from VM " << vm_id << std::endl;
-                delete client;
-                return;
-            }
-
-            std::stringstream buffer;
-            buffer << local_file.rdbuf();
-            std::string append_content = buffer.str();
-            local_file.close();
-
-            // Perform the append operation from each VM
-            if (client->append_file(append_content, filename) < 0) {
-                _log_file << "Failed to append " << localfilename << " to " << filename << " from VM " << vm_id << std::endl;
+            
+            // Append operation with order
+            if (client->multi_append(localfilename, HyDFSfilename, order) < 0) {
+                _log_file << "Failed to append " << localfilename << " to " << HyDFSfilename << " from VM " << vm_id << " with order " << order << std::endl;
             } else {
-                _log_file << "Appended " << localfilename << " to " << filename << " from VM " << vm_id << " successfully." << std::endl;
+                _log_file << "Appended " << localfilename << " to " << HyDFSfilename << " from VM " << vm_id << " with order " << order << " successfully." << std::endl;
             }
+
             delete client;
         });
     }
@@ -531,3 +572,58 @@ int file_system::multiappend(const std::string& filename, const std::vector<int>
 
     return 0;
 }
+
+// int file_system::merge(const std::string& HyDFSfilename) {
+//     int hash_value = hash_function(HyDFSfilename);
+//     std::vector<int> successors = get_successor_servers(hash_value);
+//     std::string merged_file_path = directory + "/" + HyDFSfilename;
+
+//     // Lock the file for exclusive access during merging
+//     std::unique_lock<std::shared_mutex> lock(file_mutexes[HyDFSfilename]);
+//     std::ofstream merged_file(merged_file_path, std::ios::binary | std::ios::trunc);
+//     if (!merged_file.is_open()) {
+//         std::cerr << "Failed to open merged file for " << HyDFSfilename << std::endl;
+//         return -1;
+//     }
+
+//     // Collect portions from local and remote servers
+//     std::vector<std::pair<int, std::string>> all_ordered_portions;
+
+//     // Add local portions
+//     if (ordered_file_portions.count(HyDFSfilename)) {
+//         all_ordered_portions.insert(all_ordered_portions.end(),
+//                                     ordered_file_portions[HyDFSfilename].begin(),
+//                                     ordered_file_portions[HyDFSfilename].end());
+//     }
+
+//     // Get portions from remote servers
+//     for (const int& server_hash : successors) {
+//         if (server_hash == _node_id) continue;
+
+//         auto server_info = servers[server_hash];
+//         std::string hostname = server_info.first;
+//         int port = 8080 + server_info.second;
+
+//         TCP_Client client(hostname, port, _log_file);
+//         auto remote_portions = client.get_ordered_file_portions(HyDFSfilename);
+
+//         all_ordered_portions.insert(all_ordered_portions.end(),
+//                                     remote_portions.begin(),
+//                                     remote_portions.end());
+//     }
+
+//     // Sort all portions by order before writing to merged file
+//     std::sort(all_ordered_portions.begin(), all_ordered_portions.end(),
+//               [](const auto& a, const auto& b) { return a.first < b.first; });
+
+//     // Write portions to the merged file in order
+//     for (const auto& [order, content] : all_ordered_portions) {
+//         merged_file.write(content.c_str(), content.size());
+//     }
+
+//     merged_file.close();
+//     _log_file << "Merged file created successfully at " << merged_file_path << std::endl;
+
+//     return 0;
+// }
+

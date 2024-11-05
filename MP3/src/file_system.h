@@ -44,7 +44,7 @@ public:
     
     int list_mem_ids();
 
-    int multiappend(const std::string& filename, const std::vector<int>& vm_ids, const std::vector<std::string>& localfilenames);
+    int multiappend(const std::string& HyDFSfilename, const std::vector<int>& vm_ids, const std::vector<std::string>& localfilenames);
 
 private:
     Node* _node;

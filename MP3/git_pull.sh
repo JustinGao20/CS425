@@ -17,7 +17,7 @@ CURR_BRANCH=$(git branch --show-current 2>/dev/null)
 echo $CURR_BRANCH
 REPO_URL="https://gitlab.engr.illinois.edu/jiayew3/fa24-cs425.git"
 
-REPO_DIR="fa24-cs425/MP2"
+REPO_DIR="fa24-cs425/MP3"
 # enter path to your password file here
 PASSWORD_FILE="/home/jiayew3/password.txt"
 # enter path to your gitlab access token here

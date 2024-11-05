@@ -2,6 +2,7 @@
 #define TCP_CLIENT_H
 
 #include <iostream>
+#include <sstream>
 #include <netinet/in.h>
 #include <unistd.h>
 #include <string>
@@ -21,6 +22,8 @@ public:
     int get_file(const std::string& HyDFSfilename, const std::string& localfilename);
 
     int append_file(const std::string& append_content, const std::string& HyDFSfilename);
+
+    int multi_append(const std::string& localfilename, const std::string& HyDFSfilename, int order);
 
     int check_file_exists(const std::string& filename);
     

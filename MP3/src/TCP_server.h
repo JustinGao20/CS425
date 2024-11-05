@@ -3,6 +3,8 @@
 
 #include <iostream>
 #include <map>
+#include <vector>
+#include <unordered_map>
 #include <thread>
 #include <netinet/in.h>
 #include <sys/stat.h>  // For creating directories
@@ -20,8 +22,11 @@ public:
 
     void stop();  // Stops the server
 
+    std::vector<std::pair<int, std::string>> get_ordered_file_portions(const std::string& filename);
+
 private:
     std::map<std::string, std::shared_mutex> file_mutexes;
+    std::map<std::string, std::vector<std::pair<int, std::string>>> ordered_file_portions;
     std::ofstream& _log_file;
     const std::string directory = "HyDFS";
     int server_fd, new_socket;
