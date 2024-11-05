@@ -618,6 +618,14 @@ int file_system::merge(const std::string& HyDFSfilename) {
 
         TCP_Client client(hostname, port, _log_file);
         auto remote_portions = client.get_ordered_file_portions(HyDFSfilename);
+        // Log retrieval from the node
+        _log_file << "Retrieved portions from node: " << node_id << std::endl;
+
+        // Log each portion's order and content size
+        for (const auto& [order, content] : remote_portions) {
+            _log_file << "Portion order: " << order << ", content size: " << content.size() << std::endl;
+            _log_file << "Content: " << content << std::endl;
+        }
         all_ordered_portions.insert(all_ordered_portions.end(), remote_portions.begin(), remote_portions.end());
     }
 

@@ -260,14 +260,19 @@ std::vector<std::pair<int, std::string>> TCP_Client::get_ordered_file_portions(c
     }
     
     buffer[bytes_received] = '\0';  // Ensure null-terminated string
-    std::istringstream response_stream(std::string(buffer, bytes_received));
 
+    std::string full_response(buffer, bytes_received);
+    _log_file << "Full received response: " << full_response << std::endl;
+    
+    std::istringstream response_stream(std::string(buffer, bytes_received));
+    _log_file << "Received response of size: " << bytes_received << std::endl;
     // Parse each portion from the response
     int order;
     std::string content;
     while (response_stream >> order) {
         response_stream.ignore(1);  // Ignore separator space
         std::getline(response_stream, content, '\n');
+        _log_file << "Parsed portion with order: " << order << " and content size: " << content.size() << std::endl;
         ordered_portions.emplace_back(order, content);
     }
 

@@ -276,12 +276,19 @@ int TCP_Server::handle_client(int client_socket) {
                     filename = header.substr(13);  // Extract filename from request
                     std::string response;
 
+                    _log_file << "Received GET_PORTIONS request for filename: '" << filename << "'" << std::endl;
+
                     // Retrieve ordered portions for the filename
                     auto it = ordered_file_portions.find(filename);
                     if (it != ordered_file_portions.end()) {
+                        _log_file << "Found ordered portions for filename: '" << filename << "'" << std::endl;
                         for (const auto& [order, content] : it->second) {
                             response += std::to_string(order) + " " + content + "\n";
+                            _log_file << "Adding portion with order " << order << " to response." << std::endl;
                         }
+                    } else {
+                        response = "NOT_FOUND";
+                        _log_file << "No ordered portions found for filename: '" << filename << "'" << std::endl;
                     }
 
                     // Send the response in chunks to handle large data if needed
