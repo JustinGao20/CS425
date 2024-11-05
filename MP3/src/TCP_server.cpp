@@ -272,6 +272,28 @@ int TCP_Server::handle_client(int client_socket) {
                     close(client_socket);
                     return 0;  // End the connection after appending
                 }
+                else if (header.rfind("GET_PORTIONS", 0) == 0) {
+                    filename = header.substr(13);  // Extract filename from request
+                    std::string response;
+
+                    // Retrieve ordered portions for the filename
+                    auto it = ordered_file_portions.find(filename);
+                    if (it != ordered_file_portions.end()) {
+                        for (const auto& [order, content] : it->second) {
+                            response += std::to_string(order) + " " + content + "\n";
+                        }
+                    }
+
+                    // Send the response back to the client
+                    if (send(client_socket, response.c_str(), response.size(), 0) < 0) {
+                        _log_file << "Failed to send ordered portions for " << filename << std::endl;
+                        return -1;
+                    }
+
+                    _log_file << "Sent ordered portions for " << filename << " to client." << std::endl;
+                    close(client_socket);
+                    return 0;
+                }
                 else {
                     std::cerr << "Invalid header format" << std::endl;
                     close(client_socket);
@@ -309,6 +331,10 @@ std::vector<std::pair<int, std::string>> TCP_Server::get_ordered_file_portions(c
         return ordered_file_portions[filename];
     }
     return {};
+}
+
+void TCP_Server::clear_ordered_portions(const std::string& filename) {
+    ordered_file_portions.erase(filename);
 }
 
 void TCP_Server::stop() {

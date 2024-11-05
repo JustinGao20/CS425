@@ -2,6 +2,7 @@
 #define TCP_CLIENT_H
 
 #include <iostream>
+#include <vector>
 #include <sstream>
 #include <netinet/in.h>
 #include <unistd.h>
@@ -27,6 +28,8 @@ public:
 
     int check_file_exists(const std::string& filename);
     
+    std::vector<std::pair<int, std::string>> get_ordered_file_portions(const std::string& filename);
+
     void close_connection();
 private:
     std::ofstream& _log_file;

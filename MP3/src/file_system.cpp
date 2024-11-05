@@ -573,57 +573,78 @@ int file_system::multiappend(const std::string& HyDFSfilename, const std::vector
     return 0;
 }
 
-// int file_system::merge(const std::string& HyDFSfilename) {
-//     int hash_value = hash_function(HyDFSfilename);
-//     std::vector<int> successors = get_successor_servers(hash_value);
-//     std::string merged_file_path = directory + "/" + HyDFSfilename;
+int file_system::merge(const std::string& HyDFSfilename) {
+    int hash_value = hash_function(HyDFSfilename);
+    std::vector<int> successors = get_successor_servers(hash_value);
+    std::string merged_file_path = directory + "/" + HyDFSfilename;
 
-//     // Lock the file for exclusive access during merging
-//     std::unique_lock<std::shared_mutex> lock(file_mutexes[HyDFSfilename]);
-//     std::ofstream merged_file(merged_file_path, std::ios::binary | std::ios::trunc);
-//     if (!merged_file.is_open()) {
-//         std::cerr << "Failed to open merged file for " << HyDFSfilename << std::endl;
-//         return -1;
-//     }
+    // Load base content by reading the file
+    std::ifstream input_file(merged_file_path, std::ios::binary);
+    if (!input_file.is_open()) {
+        std::cerr << "Failed to open file for reading: " << merged_file_path << std::endl;
+        return -1;
+    }
+    std::ostringstream base_content_stream;
+    base_content_stream << input_file.rdbuf();
+    std::string base_content = base_content_stream.str();
+    input_file.close();
 
-//     // Collect portions from local and remote servers
-//     std::vector<std::pair<int, std::string>> all_ordered_portions;
+    // Collect local and remote ordered portions
+    std::vector<std::pair<int, std::string>> all_ordered_portions;
+    
+    // Get local ordered portions from TCP_Server
+    if (server) {
+        auto local_portions = server->get_ordered_file_portions(HyDFSfilename);
+        all_ordered_portions.insert(all_ordered_portions.end(), local_portions.begin(), local_portions.end());
 
-//     // Add local portions
-//     if (ordered_file_portions.count(HyDFSfilename)) {
-//         all_ordered_portions.insert(all_ordered_portions.end(),
-//                                     ordered_file_portions[HyDFSfilename].begin(),
-//                                     ordered_file_portions[HyDFSfilename].end());
-//     }
+        // Remove portions from base_content that match local ordered portions
+        for (const auto& [order, content] : local_portions) {
+            size_t pos = base_content.find(content);
+            if (pos != std::string::npos) {
+                base_content.erase(pos, content.size());
+            }
+        }
+    }
 
-//     // Get portions from remote servers
-//     for (const int& server_hash : successors) {
-//         if (server_hash == _node_id) continue;
+    // Get remote portions from replicas
+    for (const int& server_hash : successors) {
+        if (server_hash == _node_id) continue;
+        auto server_info = servers[server_hash];
+        std::string hostname = server_info.first;
+        int port = 8080 + server_info.second;
 
-//         auto server_info = servers[server_hash];
-//         std::string hostname = server_info.first;
-//         int port = 8080 + server_info.second;
+        TCP_Client client(hostname, port, _log_file);
+        auto remote_portions = client.get_ordered_file_portions(HyDFSfilename);
+        all_ordered_portions.insert(all_ordered_portions.end(), remote_portions.begin(), remote_portions.end());
+    }
 
-//         TCP_Client client(hostname, port, _log_file);
-//         auto remote_portions = client.get_ordered_file_portions(HyDFSfilename);
+    // Sort all portions by order
+    std::sort(all_ordered_portions.begin(), all_ordered_portions.end(),
+              [](const auto& a, const auto& b) { return a.first < b.first; });
 
-//         all_ordered_portions.insert(all_ordered_portions.end(),
-//                                     remote_portions.begin(),
-//                                     remote_portions.end());
-//     }
+    // Rewrite the modified base content and ordered portions to the file
+    std::ofstream merged_file(merged_file_path, std::ios::binary | std::ios::trunc);
+    if (!merged_file.is_open()) {
+        std::cerr << "Failed to open file for writing: " << merged_file_path << std::endl;
+        return -1;
+    }
 
-//     // Sort all portions by order before writing to merged file
-//     std::sort(all_ordered_portions.begin(), all_ordered_portions.end(),
-//               [](const auto& a, const auto& b) { return a.first < b.first; });
+    // Write base content without the multi-appended portions
+    merged_file.write(base_content.c_str(), base_content.size());
 
-//     // Write portions to the merged file in order
-//     for (const auto& [order, content] : all_ordered_portions) {
-//         merged_file.write(content.c_str(), content.size());
-//     }
+    // Write all ordered portions in sequence
+    for (const auto& [order, content] : all_ordered_portions) {
+        merged_file.write(content.c_str(), content.size());
+    }
+    merged_file.close();
 
-//     merged_file.close();
-//     _log_file << "Merged file created successfully at " << merged_file_path << std::endl;
+    // Clear local ordered portions for this file
+    if (server) {
+        server->clear_ordered_portions(HyDFSfilename);
+    }
 
-//     return 0;
-// }
+    _log_file << "Merged file created successfully at " << merged_file_path << std::endl;
+
+    return 0;
+}
 

@@ -24,6 +24,8 @@ public:
 
     std::vector<std::pair<int, std::string>> get_ordered_file_portions(const std::string& filename);
 
+    void clear_ordered_portions(const std::string& filename);
+
 private:
     std::map<std::string, std::shared_mutex> file_mutexes;
     std::map<std::string, std::vector<std::pair<int, std::string>>> ordered_file_portions;

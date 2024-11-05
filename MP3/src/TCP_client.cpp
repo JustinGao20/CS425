@@ -240,6 +240,39 @@ int TCP_Client::multi_append(const std::string& localfilename, const std::string
     return 0;
 }
 
+// Get ordered portions from the server
+std::vector<std::pair<int, std::string>> TCP_Client::get_ordered_file_portions(const std::string& filename) {
+    std::vector<std::pair<int, std::string>> ordered_portions;
+
+    // Prepare the GET_PORTIONS request
+    std::string request = "GET_PORTIONS " + filename + "\n";
+    if (send(sockfd, request.c_str(), request.size(), 0) < 0) {
+        _log_file << "Failed to send GET_PORTIONS request." << std::endl;
+        return ordered_portions;
+    }
+
+    // Read response from server
+    char buffer[1024];
+    int bytes_received = recv(sockfd, buffer, sizeof(buffer), 0);
+    if (bytes_received <= 0) {
+        _log_file << "No response from server for GET_PORTIONS request." << std::endl;
+        return ordered_portions;
+    }
+
+    std::istringstream response_stream(std::string(buffer, bytes_received));
+    int order;
+    std::string content;
+
+    // Parse each portion from the response
+    while (response_stream >> order) {
+        response_stream.ignore(1);  // Ignore separator space
+        std::getline(response_stream, content, '\n');
+        ordered_portions.emplace_back(order, content);
+    }
+
+    return ordered_portions;
+}
+
 // Explicitly close the connection
 void TCP_Client::close_connection() {
     if (sockfd >= 0) {

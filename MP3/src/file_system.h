@@ -46,6 +46,8 @@ public:
 
     int multiappend(const std::string& HyDFSfilename, const std::vector<int>& vm_ids, const std::vector<std::string>& localfilenames);
 
+    int merge(const std::string& HyDFSfilename);
+
 private:
     Node* _node;
     int _node_id;
