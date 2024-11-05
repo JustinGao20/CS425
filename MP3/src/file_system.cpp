@@ -569,7 +569,6 @@ int file_system::multiappend(const std::string& HyDFSfilename, const std::vector
             t.join();
         }
     }
-
     return 0;
 }
 

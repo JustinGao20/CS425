@@ -272,7 +272,7 @@ int TCP_Server::handle_client(int client_socket) {
                     close(client_socket);
                     return 0;  // End the connection after appending
                 }
-                else if (header.rfind("GET_PORTIONS", 0) == 0) {
+                else if (header.find("GET_PORTIONS", 0) == 0) {
                     filename = header.substr(13);  // Extract filename from request
                     std::string response;
 
