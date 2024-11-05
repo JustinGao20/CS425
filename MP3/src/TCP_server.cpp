@@ -284,10 +284,16 @@ int TCP_Server::handle_client(int client_socket) {
                         }
                     }
 
-                    // Send the response back to the client
-                    if (send(client_socket, response.c_str(), response.size(), 0) < 0) {
-                        _log_file << "Failed to send ordered portions for " << filename << std::endl;
-                        return -1;
+                    // Send the response in chunks to handle large data if needed
+                    size_t total_sent = 0;
+                    while (total_sent < response.size()) {
+                        ssize_t bytes_sent = send(client_socket, response.c_str() + total_sent, response.size() - total_sent, 0);
+                        if (bytes_sent < 0) {
+                            _log_file << "Failed to send ordered portions for " << filename << std::endl;
+                            close(client_socket);
+                            return -1;
+                        }
+                        total_sent += bytes_sent;
                     }
 
                     _log_file << "Sent ordered portions for " << filename << " to client." << std::endl;

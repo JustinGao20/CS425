@@ -252,18 +252,19 @@ std::vector<std::pair<int, std::string>> TCP_Client::get_ordered_file_portions(c
     }
 
     // Read response from server
-    char buffer[1024];
-    int bytes_received = recv(sockfd, buffer, sizeof(buffer), 0);
+    char buffer[4096];
+    int bytes_received = recv(sockfd, buffer, sizeof(buffer) - 1, 0);
     if (bytes_received <= 0) {
         _log_file << "No response from server for GET_PORTIONS request." << std::endl;
         return ordered_portions;
     }
-
+    
+    buffer[bytes_received] = '\0';  // Ensure null-terminated string
     std::istringstream response_stream(std::string(buffer, bytes_received));
-    int order;
-    std::string content;
 
     // Parse each portion from the response
+    int order;
+    std::string content;
     while (response_stream >> order) {
         response_stream.ignore(1);  // Ignore separator space
         std::getline(response_stream, content, '\n');

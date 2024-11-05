@@ -608,10 +608,13 @@ int file_system::merge(const std::string& HyDFSfilename) {
 
     // Get remote portions from replicas
     for (const int& server_hash : successors) {
-        if (server_hash == _node_id) continue;
+
         auto server_info = servers[server_hash];
         std::string hostname = server_info.first;
-        int port = 8080 + server_info.second;
+        int node_id = server_info.second;
+        int port = 8080 + node_id;
+
+        if (node_id == _node_id) continue;
 
         TCP_Client client(hostname, port, _log_file);
         auto remote_portions = client.get_ordered_file_portions(HyDFSfilename);

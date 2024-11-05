@@ -126,6 +126,19 @@ void Node::command_loop() {
             if (result != 0) {
                 std::cerr << "Error: Could not list files stored on this machine." << std::endl;
             }
+        } else if (command.rfind("merge ", 0) == 0) {
+            std::istringstream iss(command);
+            std::string filename;
+            iss >> command >> filename;
+            if (filename.empty()) {
+                std::cout << "Usage: merge <filename>" << std::endl;
+            } else {
+                if (_fs->merge(filename) == 0) {
+                    std::cout << "Merge completed successfully for " << filename << "." << std::endl;
+                } else {
+                    std::cout << "Failed to merge file " << filename << "." << std::endl;
+                }
+            }
         } else if (command == "list_mem_ids") {
             int result = _fs->list_mem_ids();
             if (result != 0) {
