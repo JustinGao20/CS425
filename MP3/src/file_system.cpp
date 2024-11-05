@@ -548,7 +548,7 @@ int file_system::multiappend(const std::string& HyDFSfilename, const std::vector
         std::string localfilename = localfilenames[i];
 
         append_threads.emplace_back([=, order=i]() {
-            std::string hostname = servers[vm_id].first;
+            std::string hostname = full_membership_list[vm_id];
             int port = 8080 + vm_id;
             TCP_Client* client = new TCP_Client(hostname, port, _log_file);
             

@@ -221,6 +221,7 @@ int TCP_Server::handle_client(int client_socket) {
                     close(client_socket);
                     return 0;
                 }
+                
                 // Handle APPEND
                 else if (header.find("APPEND") == 0) {
                     filename = header.substr(7, header.find(" SIZE") - 7);
