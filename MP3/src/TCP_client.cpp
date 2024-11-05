@@ -245,7 +245,7 @@ std::vector<std::pair<int, std::string>> TCP_Client::get_ordered_file_portions(c
     std::vector<std::pair<int, std::string>> ordered_portions;
 
     // Prepare the GET_PORTIONS request
-    std::string request = "GET_PORTIONS " + filename + "\n";
+    std::string request = "PORTIONS " + filename + "\n";
     if (send(sockfd, request.c_str(), request.size(), 0) < 0) {
         _log_file << "Failed to send GET_PORTIONS request." << std::endl;
         return ordered_portions;
@@ -263,7 +263,7 @@ std::vector<std::pair<int, std::string>> TCP_Client::get_ordered_file_portions(c
 
     std::string full_response(buffer, bytes_received);
     _log_file << "Full received response: " << full_response << std::endl;
-    
+
     std::istringstream response_stream(std::string(buffer, bytes_received));
     _log_file << "Received response of size: " << bytes_received << std::endl;
     // Parse each portion from the response
