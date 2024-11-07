@@ -30,6 +30,8 @@ public:
     
     std::vector<std::pair<int, std::string>> get_ordered_file_portions(const std::string& filename);
 
+    int send_file_content(const std::string& filename, const std::string& content);
+    
     void close_connection();
 private:
     std::ofstream& _log_file;

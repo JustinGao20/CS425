@@ -240,12 +240,11 @@ int TCP_Client::multi_append(const std::string& localfilename, const std::string
     return 0;
 }
 
-// Get ordered portions from the server
 std::vector<std::pair<int, std::string>> TCP_Client::get_ordered_file_portions(const std::string& filename) {
     std::vector<std::pair<int, std::string>> ordered_portions;
 
-    // Prepare the GET_PORTIONS request
-    std::string request = "PORTIONS " + filename + "\n";
+    // Send the GET_PORTIONS request
+    std::string request = "MERGE " + filename + "\n";
     if (send(sockfd, request.c_str(), request.size(), 0) < 0) {
         _log_file << "Failed to send GET_PORTIONS request." << std::endl;
         return ordered_portions;
@@ -258,25 +257,58 @@ std::vector<std::pair<int, std::string>> TCP_Client::get_ordered_file_portions(c
         _log_file << "No response from server for GET_PORTIONS request." << std::endl;
         return ordered_portions;
     }
-    
-    buffer[bytes_received] = '\0';  // Ensure null-terminated string
 
-    std::string full_response(buffer, bytes_received);
+    buffer[bytes_received] = '\0';  // Ensure null-terminated string
+    std::string full_response(buffer);
+
     _log_file << "Full received response: " << full_response << std::endl;
 
-    std::istringstream response_stream(std::string(buffer, bytes_received));
-    _log_file << "Received response of size: " << bytes_received << std::endl;
-    // Parse each portion from the response
-    int order;
-    std::string content;
-    while (response_stream >> order) {
-        response_stream.ignore(1);  // Ignore separator space
-        std::getline(response_stream, content, '\n');
-        _log_file << "Parsed portion with order: " << order << " and content size: " << content.size() << std::endl;
-        ordered_portions.emplace_back(order, content);
+    // Find the first space in the response to separate order from content
+    size_t space_pos = full_response.find(' ');
+    if (space_pos != std::string::npos) {
+        try {
+            // Extract the order (text before the first space)
+            int order = std::stoi(full_response.substr(0, space_pos));
+
+            // Everything after the first space is the content
+            std::string content = full_response.substr(space_pos + 1);
+
+            ordered_portions.emplace_back(order, content);
+            _log_file << "Parsed portion with order: " << order << " and content size: " << content.size() << std::endl;
+        } catch (const std::invalid_argument& e) {
+            _log_file << "Failed to parse order in response: " << full_response << " - invalid integer" << std::endl;
+        }
+    } else {
+        _log_file << "Invalid response format: " << full_response << std::endl;
     }
 
     return ordered_portions;
+}
+
+int TCP_Client::send_file_content(const std::string& filename, const std::string& content) {
+    // Prepare the SEND_MERGE request with file size
+    std::string request = "SEND_MERGE " + filename + " SIZE " + std::to_string(content.size()) + "\n";
+    if (send(sockfd, request.c_str(), request.size(), 0) < 0) {
+        _log_file << "Failed to send SEND_MERGE request." << std::endl;
+        return -1;
+    }
+
+    // Wait for server readiness
+    char response[1024];
+    int bytes_received = recv(sockfd, response, sizeof(response) - 1, 0);
+    if (bytes_received <= 0 || std::string(response, bytes_received) != "MERGE_READY") {
+        _log_file << "Server not ready for merge content." << std::endl;
+        return -1;
+    }
+
+    // Send the content
+    if (send(sockfd, content.c_str(), content.size(), 0) < 0) {
+        _log_file << "Failed to send merged content." << std::endl;
+        return -1;
+    }
+
+    _log_file << "Merged content sent for file: " << filename << std::endl;
+    return 0;
 }
 
 // Explicitly close the connection

@@ -3,8 +3,8 @@
 #include <fstream>
 #include <cstring>
 
-TCP_Server::TCP_Server(int port, std::ofstream& log_file) : 
-    _log_file(log_file) {
+TCP_Server::TCP_Server(int port, std::ofstream& log_file)
+    : _log_file(log_file) {
     // Create the directory if it doesn't exist
     struct stat info;
     if (stat(directory.c_str(), &info) != 0) {
@@ -272,11 +272,13 @@ int TCP_Server::handle_client(int client_socket) {
                     close(client_socket);
                     return 0;  // End the connection after appending
                 }
-                else if (header.find("PORTIONS", 0) == 0) {
-                    filename = header.substr(9);  // Extract filename from request
+
+                // Handle Merge
+                else if (header.find("MERGE", 0) == 0) {
+                    filename = header.substr(6);  // Extract filename from request
                     std::string response;
 
-                    _log_file << "Received GET_PORTIONS request for filename: '" << filename << "'" << std::endl;
+                    _log_file << "Received MERGE request for filename: '" << filename << "'" << std::endl;
 
                     // Retrieve ordered portions for the filename
                     auto it = ordered_file_portions.find(filename);
@@ -304,6 +306,46 @@ int TCP_Server::handle_client(int client_socket) {
                     }
 
                     _log_file << "Sent ordered portions for " << filename << " to client." << std::endl;
+                    close(client_socket);
+                    return 0;
+                }
+
+                else if (header.find("SEND_MERGE") == 0) {
+                    filename = header.substr(11, header.find(" SIZE") - 11);
+                    std::string size_str = header.substr(header.find("SIZE") + 5);
+                    std::streamsize filesize = std::stoll(size_str);
+
+                    std::string full_path = directory + "/" + filename;
+
+                    // Confirm server readiness
+                    std::string response = "MERGE_READY";
+                    send(client_socket, response.c_str(), response.size(), 0);
+
+                    // Open the file in overwrite mode
+                    std::ofstream output_file(full_path, std::ios::binary | std::ios::trunc);
+                    if (!output_file.is_open()) {
+                        std::cerr << "Failed to open file for overwriting: " << full_path << std::endl;
+                        close(client_socket);
+                        return -1;
+                    }
+
+                    // Receive and write the merged content
+                    char buffer[4096];
+                    std::streamsize total_bytes_received = 0;
+                    while (total_bytes_received < filesize) {
+                        int bytes_read = recv(client_socket, buffer, sizeof(buffer), 0);
+                        if (bytes_read <= 0) {
+                            std::cerr << "Error reading merged content from client" << std::endl;
+                            output_file.close();
+                            close(client_socket);
+                            return -1;
+                        }
+                        output_file.write(buffer, bytes_read);
+                        total_bytes_received += bytes_read;
+                    }
+
+                    output_file.close();
+                    _log_file << "Merged content overwritten for file " << filename << " (" << total_bytes_received << " bytes received)." << std::endl;
                     close(client_socket);
                     return 0;
                 }

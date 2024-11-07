@@ -655,6 +655,35 @@ int file_system::merge(const std::string& HyDFSfilename) {
 
     _log_file << "Merged file created successfully at " << merged_file_path << std::endl;
 
+    // Distribute merged file to successor nodes
+    std::ifstream merged_file_stream(merged_file_path, std::ios::binary);
+    if (!merged_file_stream.is_open()) {
+        std::cerr << "Failed to open merged file for reading: " << merged_file_path << std::endl;
+        return -1;
+    }
+
+    std::ostringstream merged_content_stream;
+    merged_content_stream << merged_file_stream.rdbuf();
+    std::string merged_content = merged_content_stream.str();
+    merged_file_stream.close();
+
+    for (const int& server_hash : successors) {
+        auto server_info = servers[server_hash];
+        std::string hostname = server_info.first;
+        int node_id = server_info.second;
+
+        if (node_id == _node_id) continue;
+
+        TCP_Client client(hostname, 8080 + node_id, _log_file);
+        _log_file << "Sending merged file to node: " << node_id << std::endl;
+
+        if (client.send_file_content(HyDFSfilename, merged_content) < 0) {
+            _log_file << "Failed to send merged file to node " << node_id << std::endl;
+        } else {
+            _log_file << "Merged file sent to node " << node_id << " successfully." << std::endl;
+        }
+    }
+    
     return 0;
 }
 
