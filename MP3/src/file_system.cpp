@@ -8,7 +8,7 @@ file_system::file_system(Node* node, int node_id, std::ofstream& log_file) :
     _node_id(node_id),
     _log_file(log_file) {
     int port = 8080 + _node_id;
-    server = new TCP_Server(port, _log_file);
+    server = new TCP_Server(port, _log_file, this);
     std::thread server_thread(&TCP_Server::start, server);
     server_thread.detach();
 }

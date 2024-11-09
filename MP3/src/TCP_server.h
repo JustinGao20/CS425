@@ -7,14 +7,16 @@
 #include <unordered_map>
 #include <thread>
 #include <netinet/in.h>
-#include <sys/stat.h>  // For creating directories
-#include <sys/types.h> // For directory operations
+#include <sys/stat.h>
+#include <sys/types.h>
 #include <shared_mutex>
 #include <mutex>
 
+class file_system;
+
 class TCP_Server {
 public:
-    TCP_Server(int port, std::ofstream& log_file);
+    TCP_Server(int port, std::ofstream& log_file, file_system* fs);
 
     ~TCP_Server();
 
@@ -27,9 +29,10 @@ public:
     void clear_ordered_portions(const std::string& filename);
 
 private:
+    std::ofstream& _log_file;
+    file_system* _file_system;
     std::map<std::string, std::shared_mutex> file_mutexes;
     std::map<std::string, std::vector<std::pair<int, std::string>>> ordered_file_portions;
-    std::ofstream& _log_file;
     const std::string directory = "HyDFS";
     int server_fd, new_socket;
     struct sockaddr_in address;

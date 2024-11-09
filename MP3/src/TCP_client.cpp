@@ -196,28 +196,59 @@ int TCP_Client::append_file(const std::string& append_content, const std::string
     return 0;
 }
 
+// int TCP_Client::multi_append(const std::string& localfilename, const std::string& HyDFSfilename, int order) {
+//     // Open the local file for reading
+//     std::ifstream file(localfilename, std::ios::binary);
+//     if (!file.is_open()) {
+//         _log_file << "Failed to open local file: " << localfilename << std::endl;
+//         return -1;
+//     }
+
+//     // Read the content of the file
+//     std::stringstream buffer;
+//     buffer << file.rdbuf();
+//     std::string append_content = buffer.str();
+//     file.close();
+
+//     // Prepare the MULTIAPP request with order metadata
+//     std::string request = "MULTIAPP " + HyDFSfilename + " ORDER " + std::to_string(order) + " SIZE " + std::to_string(append_content.size()) + "\n";
+//     if (send(sockfd, request.c_str(), request.size(), 0) < 0) {
+//         _log_file << "Failed to send MULTIAPP request." << std::endl;
+//         return -1;
+//     }
+
+//     // Wait for server response to proceed with appending
+//     char response[1024];
+//     int bytes_received = recv(sockfd, response, sizeof(response), 0);
+//     if (bytes_received <= 0) {
+//         _log_file << "No response from server during multiappend." << std::endl;
+//         return -1;
+//     }
+
+//     std::string response_str(response, bytes_received);
+//     if (response_str != "APPEND_READY") {
+//         _log_file << "Server not ready for multiappend." << std::endl;
+//         return -1;
+//     }
+
+//     // Send the file content to the server
+//     if (send(sockfd, append_content.c_str(), append_content.size(), 0) < 0) {
+//         _log_file << "Failed to send multiappend content." << std::endl;
+//         return -1;
+//     }
+
+//     return 0;
+// }
+
 int TCP_Client::multi_append(const std::string& localfilename, const std::string& HyDFSfilename, int order) {
-    // Open the local file for reading
-    std::ifstream file(localfilename, std::ios::binary);
-    if (!file.is_open()) {
-        _log_file << "Failed to open local file: " << localfilename << std::endl;
-        return -1;
-    }
-
-    // Read the content of the file
-    std::stringstream buffer;
-    buffer << file.rdbuf();
-    std::string append_content = buffer.str();
-    file.close();
-
-    // Prepare the MULTIAPP request with order metadata
-    std::string request = "MULTIAPP " + HyDFSfilename + " ORDER " + std::to_string(order) + " SIZE " + std::to_string(append_content.size()) + "\n";
+    // Prepare the MULTIAPP request with the filename, order, and local filename
+    std::string request = "MULTIAPP " + HyDFSfilename + " LOCALFILE " + localfilename + " ORDER " + std::to_string(order) + "\n";
     if (send(sockfd, request.c_str(), request.size(), 0) < 0) {
         _log_file << "Failed to send MULTIAPP request." << std::endl;
         return -1;
     }
 
-    // Wait for server response to proceed with appending
+    // Wait for the server to acknowledge the request
     char response[1024];
     int bytes_received = recv(sockfd, response, sizeof(response), 0);
     if (bytes_received <= 0) {
@@ -226,19 +257,15 @@ int TCP_Client::multi_append(const std::string& localfilename, const std::string
     }
 
     std::string response_str(response, bytes_received);
-    if (response_str != "APPEND_READY") {
-        _log_file << "Server not ready for multiappend." << std::endl;
+    if (response_str != "APPEND_COMPLETED") {
+        _log_file << "Server failed to complete multiappend for file: " << HyDFSfilename << std::endl;
         return -1;
     }
 
-    // Send the file content to the server
-    if (send(sockfd, append_content.c_str(), append_content.size(), 0) < 0) {
-        _log_file << "Failed to send multiappend content." << std::endl;
-        return -1;
-    }
-
+    _log_file << "Multiappend request completed for file: " << HyDFSfilename << std::endl;
     return 0;
 }
+
 
 std::vector<std::pair<int, std::string>> TCP_Client::get_ordered_file_portions(const std::string& filename) {
     std::vector<std::pair<int, std::string>> ordered_portions;
