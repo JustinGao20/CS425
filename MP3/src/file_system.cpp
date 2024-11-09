@@ -536,118 +536,162 @@ int file_system::multiappend(const std::string& HyDFSfilename, const std::vector
     return 0;
 }
 
+// int file_system::merge(const std::string& HyDFSfilename) {
+//     int hash_value = hash_function(HyDFSfilename);
+//     std::vector<int> successors = get_successor_servers(hash_value);
+//     std::string merged_file_path = directory + "/" + HyDFSfilename;
+
+//     // Load base content by reading the file
+//     std::ifstream input_file(merged_file_path, std::ios::binary);
+//     if (!input_file.is_open()) {
+//         std::cerr << "Failed to open file for reading: " << merged_file_path << std::endl;
+//         return -1;
+//     }
+//     std::ostringstream base_content_stream;
+//     base_content_stream << input_file.rdbuf();
+//     std::string base_content = base_content_stream.str();
+//     input_file.close();
+
+//     // Collect local and remote ordered portions
+//     std::vector<std::pair<int, std::string>> all_ordered_portions;
+    
+//     // Get local ordered portions from TCP_Server
+//     if (server) {
+//         auto local_portions = server->get_ordered_file_portions(HyDFSfilename);
+//         all_ordered_portions.insert(all_ordered_portions.end(), local_portions.begin(), local_portions.end());
+
+//         // Remove portions from base_content that match local ordered portions
+//         for (const auto& [order, content] : local_portions) {
+//             size_t pos = base_content.find(content);
+//             if (pos != std::string::npos) {
+//                 base_content.erase(pos, content.size());
+//             }
+//         }
+//     }
+
+//     // Get remote portions from replicas
+//     for (const int& server_hash : successors) {
+
+//         auto server_info = servers[server_hash];
+//         std::string hostname = server_info.first;
+//         int node_id = server_info.second;
+//         int port = 8080 + node_id;
+
+//         if (node_id == _node_id) continue;
+
+//         TCP_Client client(hostname, port, _log_file);
+//         auto remote_portions = client.get_ordered_file_portions(HyDFSfilename);
+//         // Log retrieval from the node
+//         _log_file << "Retrieved portions from node: " << node_id << std::endl;
+
+//         // Log each portion's order and content size
+//         for (const auto& [order, content] : remote_portions) {
+//             _log_file << "Portion order: " << order << ", content size: " << content.size() << std::endl;
+//             _log_file << "Content: " << content << std::endl;
+//         }
+//         all_ordered_portions.insert(all_ordered_portions.end(), remote_portions.begin(), remote_portions.end());
+//     }
+
+//     // Sort all portions by order
+//     std::sort(all_ordered_portions.begin(), all_ordered_portions.end(),
+//               [](const auto& a, const auto& b) { return a.first < b.first; });
+
+//     // Rewrite the modified base content and ordered portions to the file
+//     std::ofstream merged_file(merged_file_path, std::ios::binary | std::ios::trunc);
+//     if (!merged_file.is_open()) {
+//         std::cerr << "Failed to open file for writing: " << merged_file_path << std::endl;
+//         return -1;
+//     }
+
+//     // Write base content without the multi-appended portions
+//     merged_file.write(base_content.c_str(), base_content.size());
+
+//     // Write all ordered portions in sequence
+//     for (const auto& [order, content] : all_ordered_portions) {
+//         merged_file.write(content.c_str(), content.size());
+//     }
+//     merged_file.close();
+
+//     // Clear local ordered portions for this file
+//     if (server) {
+//         server->clear_ordered_portions(HyDFSfilename);
+//     }
+
+//     _log_file << "Merged file created successfully at " << merged_file_path << std::endl;
+
+//     // Distribute merged file to successor nodes
+//     std::ifstream merged_file_stream(merged_file_path, std::ios::binary);
+//     if (!merged_file_stream.is_open()) {
+//         std::cerr << "Failed to open merged file for reading: " << merged_file_path << std::endl;
+//         return -1;
+//     }
+
+//     std::ostringstream merged_content_stream;
+//     merged_content_stream << merged_file_stream.rdbuf();
+//     std::string merged_content = merged_content_stream.str();
+//     merged_file_stream.close();
+
+//     for (const int& server_hash : successors) {
+//         auto server_info = servers[server_hash];
+//         std::string hostname = server_info.first;
+//         int node_id = server_info.second;
+
+//         if (node_id == _node_id) continue;
+
+//         TCP_Client client(hostname, 8080 + node_id, _log_file);
+//         _log_file << "Sending merged file to node: " << node_id << std::endl;
+
+//         if (client.send_file_content(HyDFSfilename, merged_content) < 0) {
+//             _log_file << "Failed to send merged file to node " << node_id << std::endl;
+//         } else {
+//             _log_file << "Merged file sent to node " << node_id << " successfully." << std::endl;
+//         }
+//     }
+    
+//     return 0;
+// }
+
 int file_system::merge(const std::string& HyDFSfilename) {
     int hash_value = hash_function(HyDFSfilename);
     std::vector<int> successors = get_successor_servers(hash_value);
-    std::string merged_file_path = directory + "/" + HyDFSfilename;
 
-    // Load base content by reading the file
-    std::ifstream input_file(merged_file_path, std::ios::binary);
-    if (!input_file.is_open()) {
-        std::cerr << "Failed to open file for reading: " << merged_file_path << std::endl;
-        return -1;
-    }
-    std::ostringstream base_content_stream;
-    base_content_stream << input_file.rdbuf();
-    std::string base_content = base_content_stream.str();
-    input_file.close();
-
-    // Collect local and remote ordered portions
-    std::vector<std::pair<int, std::string>> all_ordered_portions;
-    
-    // Get local ordered portions from TCP_Server
-    if (server) {
-        auto local_portions = server->get_ordered_file_portions(HyDFSfilename);
-        all_ordered_portions.insert(all_ordered_portions.end(), local_portions.begin(), local_portions.end());
-
-        // Remove portions from base_content that match local ordered portions
-        for (const auto& [order, content] : local_portions) {
-            size_t pos = base_content.find(content);
-            if (pos != std::string::npos) {
-                base_content.erase(pos, content.size());
-            }
-        }
-    }
-
-    // Get remote portions from replicas
-    for (const int& server_hash : successors) {
-
-        auto server_info = servers[server_hash];
-        std::string hostname = server_info.first;
-        int node_id = server_info.second;
-        int port = 8080 + node_id;
-
-        if (node_id == _node_id) continue;
-
-        TCP_Client client(hostname, port, _log_file);
-        auto remote_portions = client.get_ordered_file_portions(HyDFSfilename);
-        // Log retrieval from the node
-        _log_file << "Retrieved portions from node: " << node_id << std::endl;
-
-        // Log each portion's order and content size
-        for (const auto& [order, content] : remote_portions) {
-            _log_file << "Portion order: " << order << ", content size: " << content.size() << std::endl;
-            _log_file << "Content: " << content << std::endl;
-        }
-        all_ordered_portions.insert(all_ordered_portions.end(), remote_portions.begin(), remote_portions.end());
-    }
-
-    // Sort all portions by order
-    std::sort(all_ordered_portions.begin(), all_ordered_portions.end(),
-              [](const auto& a, const auto& b) { return a.first < b.first; });
-
-    // Rewrite the modified base content and ordered portions to the file
-    std::ofstream merged_file(merged_file_path, std::ios::binary | std::ios::trunc);
-    if (!merged_file.is_open()) {
-        std::cerr << "Failed to open file for writing: " << merged_file_path << std::endl;
+    if (successors.empty()) {
+        _log_file << "No successors found for the file. Cannot perform merge." << std::endl;
         return -1;
     }
 
-    // Write base content without the multi-appended portions
-    merged_file.write(base_content.c_str(), base_content.size());
+    // Get the hostname and node ID of the first replica
+    auto first_replica_info = servers[successors[0]];
+    std::string first_replica_hostname = first_replica_info.first;
+    int first_replica_node_id = first_replica_info.second;
 
-    // Write all ordered portions in sequence
-    for (const auto& [order, content] : all_ordered_portions) {
-        merged_file.write(content.c_str(), content.size());
-    }
-    merged_file.close();
+    // Get the file content from the first replica
+    std::string merged_content;
+    TCP_Client first_replica_client(first_replica_hostname, 8080 + first_replica_node_id, _log_file);
+    _log_file << "Retrieving merged file content from the first replica: " << first_replica_hostname << std::endl;
 
-    // Clear local ordered portions for this file
-    if (server) {
-        server->clear_ordered_portions(HyDFSfilename);
-    }
-
-    _log_file << "Merged file created successfully at " << merged_file_path << std::endl;
-
-    // Distribute merged file to successor nodes
-    std::ifstream merged_file_stream(merged_file_path, std::ios::binary);
-    if (!merged_file_stream.is_open()) {
-        std::cerr << "Failed to open merged file for reading: " << merged_file_path << std::endl;
+    if (first_replica_client.get_file_content(HyDFSfilename, merged_content) < 0) {
+        _log_file << "Failed to retrieve merged file content from the first replica." << std::endl;
         return -1;
     }
 
-    std::ostringstream merged_content_stream;
-    merged_content_stream << merged_file_stream.rdbuf();
-    std::string merged_content = merged_content_stream.str();
-    merged_file_stream.close();
+    // Distribute merged content to other replicas
+    for (size_t i = 1; i < successors.size(); ++i) {
+        auto replica_info = servers[successors[i]];
+        std::string replica_hostname = replica_info.first;
+        int replica_node_id = replica_info.second;
 
-    for (const int& server_hash : successors) {
-        auto server_info = servers[server_hash];
-        std::string hostname = server_info.first;
-        int node_id = server_info.second;
+        if (replica_node_id == _node_id) continue;  // Skip if this is the current node
 
-        if (node_id == _node_id) continue;
+        TCP_Client replica_client(replica_hostname, 8080 + replica_node_id, _log_file);
+        _log_file << "Sending merged content to replica: " << replica_hostname << std::endl;
 
-        TCP_Client client(hostname, 8080 + node_id, _log_file);
-        _log_file << "Sending merged file to node: " << node_id << std::endl;
-
-        if (client.send_file_content(HyDFSfilename, merged_content) < 0) {
-            _log_file << "Failed to send merged file to node " << node_id << std::endl;
+        if (replica_client.send_file_content(HyDFSfilename, merged_content) < 0) {
+            _log_file << "Failed to send merged file content to node " << replica_node_id << std::endl;
         } else {
-            _log_file << "Merged file sent to node " << node_id << " successfully." << std::endl;
+            _log_file << "Merged content sent to node " << replica_node_id << " successfully." << std::endl;
         }
     }
-    
+
     return 0;
 }
-

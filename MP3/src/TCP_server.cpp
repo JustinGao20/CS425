@@ -126,6 +126,37 @@ int TCP_Server::handle_client(int client_socket) {
                     file_transfer = true;
                 }
 
+                else if (header.find("GET_CONTENT") == 0) {
+                    filename = header.substr(12);  // Extract filename from request
+                    std::string full_path = directory + "/" + filename;
+
+                    std::ifstream file(full_path, std::ios::binary);
+                    if (!file.is_open()) {
+                        std::string response = "NOT_FOUND";
+                        send(client_socket, response.c_str(), response.size(), 0);
+                        close(client_socket);
+                        return 0;
+                    }
+
+                    // Read and send file content
+                    char buffer[4096];
+                    while (file) {
+                        file.read(buffer, sizeof(buffer));
+                        int bytes_read = file.gcount();
+                        if (send(client_socket, buffer, bytes_read, 0) < 0) {
+                            _log_file << "Failed to send file content." << std::endl;
+                            file.close();
+                            close(client_socket);
+                            return -1;
+                        }
+                    }
+
+                    file.close();
+                    close(client_socket);
+                    _log_file << "Sent file content of " << filename << " successfully." << std::endl;
+                    return 0;
+                }
+
                 // Handle GET
                 else if (header.find("GET") == 0) {
                     filename = header.substr(4);

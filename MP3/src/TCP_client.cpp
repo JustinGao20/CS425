@@ -338,6 +338,32 @@ int TCP_Client::send_file_content(const std::string& filename, const std::string
     return 0;
 }
 
+int TCP_Client::get_file_content(const std::string& filename, std::string& content) {
+    // Send request to get file content
+    std::string request = "GET_CONTENT " + filename + "\n";
+    if (send(sockfd, request.c_str(), request.size(), 0) < 0) {
+        _log_file << "Failed to send GET_CONTENT request." << std::endl;
+        return -1;
+    }
+
+    // Receive file content from server
+    char buffer[4096];
+    std::ostringstream content_stream;
+    int bytes_received;
+    while ((bytes_received = recv(sockfd, buffer, sizeof(buffer) - 1, 0)) > 0) {
+        content_stream.write(buffer, bytes_received);
+    }
+
+    if (bytes_received < 0) {
+        _log_file << "Error receiving file content." << std::endl;
+        return -1;
+    }
+
+    content = content_stream.str();
+    return 0;
+}
+
+
 // Explicitly close the connection
 void TCP_Client::close_connection() {
     if (sockfd >= 0) {
