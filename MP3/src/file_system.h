@@ -36,6 +36,8 @@ public:
 
     int get_file(const string& HyDFSfilename, const string& localfilename);
     
+    int getfromreplica(int VMid, const std::string& HyDFSfilename, const std::string& localfilename);
+
     int append_file(const string& localfilename, const string& HyDFSfilename);
 
     int store();

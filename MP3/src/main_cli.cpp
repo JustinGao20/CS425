@@ -70,6 +70,21 @@ void Node::command_loop() {
                     std::cout << "Failed to retrieve file " << HyDFSfilename << "." << std::endl;
                 }
             }
+        } else if (command.rfind("getfromreplica ", 0) == 0) {
+            std::istringstream iss(command);
+            int VMid;
+            std::string HyDFSfilename, localfilename;
+            iss >> command >> VMid >> HyDFSfilename >> localfilename;
+
+            if (HyDFSfilename.empty() || localfilename.empty()) {
+                std::cout << "Usage: getfromreplica <VMaddress> <HyDFSfilename> <localfilename>" << std::endl;
+            } else {
+                if (_fs->getfromreplica(VMid, HyDFSfilename, localfilename) == 0) {
+                    std::cout << "File " << HyDFSfilename << " successfully retrieved from " << VMid << " as " << localfilename << std::endl;
+                } else {
+                    std::cout << "Failed to retrieve file " << HyDFSfilename << " from " << VMid << std::endl;
+                }
+            }
         } else if (command.rfind("append ", 0) == 0) {
             // Append command format: append <localfilename> <HyDFSfilename>
             std::istringstream iss(command);
