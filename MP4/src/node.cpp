@@ -22,7 +22,9 @@ void Node::set_file_system(file_system* fs) {
 void Node::add_leader_server(LeaderServer* leader_server) {
     _leader_servers.push_back(leader_server);
     for (auto node : live_nodes) {
-        leader_server->add_worker(node.hostname, node.node_id);
+        if (node.node_id != _node_id) {
+            leader_server->add_worker(node.hostname, node.node_id);
+        }
     }
     _log_file << "Added new LeaderServer" << std::endl;
 }
