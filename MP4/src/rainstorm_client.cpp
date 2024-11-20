@@ -1,0 +1,87 @@
+#include "rainstorm_client.h"
+#include <unistd.h>
+#include <arpa/inet.h>
+#include <cstring>
+#include "addr_util.h"
+
+RainStormClient::RainStormClient(const std::string& hostname, int port, std::ofstream& log_file)
+    : _log_file(log_file) {
+    sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    if (sockfd < 0) {
+        log_file << "Socket creation failed." << std::endl;
+        sockfd = -1;
+        return;
+    }
+
+    std::string ip = get_addr(hostname);
+    if (ip.empty()) {
+        _log_file << "Failed to resolve hostname: " << hostname << std::endl;
+        close(sockfd);
+        sockfd = -1;
+        return;
+    }
+
+    server_addr.sin_family = AF_INET;
+    server_addr.sin_port = htons(port);
+
+    if (inet_pton(AF_INET, ip.c_str(), &server_addr.sin_addr) <= 0) {
+        log_file << "Invalid address/Address not supported: " << hostname << std::endl;
+        close(sockfd);
+        sockfd = -1;
+        return;
+    }
+
+    if (connect(sockfd, (struct sockaddr*)&server_addr, sizeof(server_addr)) < 0) {
+        log_file << "Connection to server failed." << std::endl;
+        close(sockfd);
+        sockfd = -1;
+    }
+}
+
+RainStormClient::~RainStormClient() {
+    close_connection();
+}
+
+int RainStormClient::send_file(const std::string& localfilename, const std::string& HyDFSfilename) {
+    if (sockfd < 0) {
+        _log_file << "No connection to server." << std::endl;
+        return -1;
+    }
+
+    std::ifstream file(localfilename, std::ios::binary);
+    if (!file.is_open()) {
+        _log_file << "Cannot open local file: " << localfilename << std::endl;
+        return -1;
+    }
+
+    file.seekg(0, std::ios::end);
+    size_t filesize = file.tellg();
+    file.seekg(0, std::ios::beg);
+
+    std::string request = "RAINSTORM_FILE " + HyDFSfilename + " SIZE " + std::to_string(filesize) + "\n";
+    if (send(sockfd, request.c_str(), request.size(), 0) < 0) {
+        _log_file << "Failed to send file metadata." << std::endl;
+        file.close();
+        return -1;
+    }
+
+    char buffer[4096];
+    while (file.read(buffer, sizeof(buffer)) || file.gcount() > 0) {
+        if (send(sockfd, buffer, file.gcount(), 0) < 0) {
+            _log_file << "Failed to send file content." << std::endl;
+            file.close();
+            return -1;
+        }
+    }
+
+    file.close();
+    _log_file << "File sent successfully: " << HyDFSfilename << std::endl;
+    return 0;
+}
+
+void RainStormClient::close_connection() {
+    if (sockfd >= 0) {
+        close(sockfd);
+        sockfd = -1;
+    }
+}

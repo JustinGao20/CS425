@@ -21,13 +21,9 @@ void LeaderServer::run(const std::string& src_file, const std::string& dest_file
 
 // Add a new worker to the list
 void LeaderServer::add_worker(const std::string& worker, int node_id) {
-    // if (workers.empty()) {
-    //     workers.push_back(worker);
-    //     log_file << "Added new worker: " << worker << std::endl;
-    //     return;
-    // }
-    if (std::find(workers.begin(), workers.end(), worker) == workers.end()) {
-        workers.push_back(worker);
+    if (std::find_if(workers.begin(), workers.end(),
+        [&worker](const std::pair<std::string, int>& w) { return w.first == worker; }) == workers.end()) {
+        workers.push_back({worker, node_id});
         log_file << "Added new worker: " << worker << std::endl;
     } else {
         log_file << "Worker " << worker << " already exists in the list." << std::endl;
@@ -36,7 +32,9 @@ void LeaderServer::add_worker(const std::string& worker, int node_id) {
 
 // Remove a worker from the list
 void LeaderServer::delete_worker(const std::string& worker, int node_id) {
-    auto it = std::remove(workers.begin(), workers.end(), worker);
+    auto it = std::remove_if(workers.begin(), workers.end(),
+        [&worker](const std::pair<std::string, int>& w) { return w.first == worker; });
+
     if (it != workers.end()) {
         workers.erase(it, workers.end());
         log_file << "Removed worker: " << worker << std::endl;
@@ -101,16 +99,6 @@ void LeaderServer::distributeFiles(const std::string& src_file) {
 // Handle worker failure and reschedule tasks
 void LeaderServer::handle_failure(const std::string& failed_worker) {
     log_file << "Worker " << failed_worker << " failed. Rescheduling tasks." << std::endl;
-
-    // // Reassign tasks from failed worker
-    // for (auto it = task_assignments.begin(); it != task_assignments.end();) {
-    //     if (it->second == failed_worker) {
-    //         assign_tasks({it->first});
-    //         it = task_assignments.erase(it);
-    //     } else {
-    //         ++it;
-    //     }
-    // }
 }
 
 // Function to assign partitions to workers
@@ -137,10 +125,10 @@ void LeaderServer::assignWorks(const std::string& directoryPath) {
     // Assign partitions to workers in a round-robin manner
     int workerIndex = 0;
     for (const auto& partition : partitionFiles) {
-        const std::string& worker = workers[workerIndex];
-
+        const std::string& worker = workers[workerIndex].first;
+        int port = 8090 + workers[workerIndex].second;
         // Send the partition to the worker
-        sendPartitionToWorker(partition, worker);
+        sendPartitionToWorker(partition, worker, port);
 
         // Log the assignment
         log_file << "Assigned partition: " << partition << " to worker: " << worker << std::endl;
@@ -151,7 +139,7 @@ void LeaderServer::assignWorks(const std::string& directoryPath) {
 }
 
 // Helper function to send a partition to a worker
-void LeaderServer::sendPartitionToWorker(const std::string& partitionPath, const std::string& worker) {
+void LeaderServer::sendPartitionToWorker(const std::string& partitionPath, const std::string& worker, int port) {
     // Open the partition file in binary mode
     std::ifstream partitionFile(partitionPath, std::ios::binary);
     if (!partitionFile.is_open()) {
@@ -169,5 +157,9 @@ void LeaderServer::sendPartitionToWorker(const std::string& partitionPath, const
         log_file << "Error: Failed to read partition file: " << partitionPath << std::endl;
         return;
     }
+
+    std::ofstream log_file("rainstorm_client.log", std::ios::app);
+    RainStormClient client(worker, port, log_file);
+
     partitionFile.close();
 }

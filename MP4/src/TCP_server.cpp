@@ -197,62 +197,6 @@ int TCP_Server::handle_client(int client_socket) {
                     return 0;
 
                 }
-
-                // Handle Multi Append
-                // else if (header.find("MULTIAPP") == 0) {
-                //     filename = header.substr(9, header.find(" ORDER") - 9);
-                //     std::string order_str = header.substr(header.find("ORDER") + 6, header.find(" SIZE") - header.find("ORDER") - 6);
-                //     std::string size_str = header.substr(header.find("SIZE") + 5);
-                //     int order = std::stoi(order_str);
-                //     std::streamsize filesize = std::stoll(size_str);
-
-                //     std::string full_path = directory + "/" + filename;
-
-                //     if (!file_exists(full_path)) {
-                //         std::string response = "NOT_FOUND";
-                //         send(client_socket, response.c_str(), response.size(), 0);
-                //         close(client_socket);
-                //         return 0;  // End the connection after responding
-                //     }
-
-                //     // Confirm server is ready to receive content
-                //     std::string response = "APPEND_READY";
-                //     send(client_socket, response.c_str(), response.size(), 0);
-
-                //     // Lock the file for APPEND operation
-                //     std::unique_lock<std::shared_mutex> lock(file_mutexes[filename]);
-                //     std::ofstream output_file(full_path, std::ios::binary | std::ios::app);
-                //     if (!output_file.is_open()) {
-                //         std::cerr << "Error opening file for appending: " << full_path << std::endl;
-                //         close(client_socket);
-                //         return -1;
-                //     }
-
-                //     // Receive and append content
-                //     char buffer[1024];
-                //     std::string content;
-                //     std::streamsize total_bytes_received = 0;
-                //     while (total_bytes_received < filesize) {
-                //         int bytes_read = recv(client_socket, buffer, sizeof(buffer), 0);
-                //         if (bytes_read <= 0) {
-                //             std::cerr << "Error reading append content from client" << std::endl;
-                //             output_file.close();
-                //             close(client_socket);
-                //             return -1;
-                //         }
-                //         output_file.write(buffer, bytes_read);
-                //         content.append(buffer, bytes_read);
-                //         total_bytes_received += bytes_read;
-                //     }
-
-                //     output_file.close();
-
-                //     // Store the content in ordered structure with the order
-                //     ordered_file_portions[filename].emplace_back(order, content);
-                //     _log_file << "Appended content to file " << filename << " (" << total_bytes_received << " bytes received) with order " << order << "." << std::endl;
-                //     close(client_socket);
-                //     return 0;
-                // }
                 else if (header.find("MULTIAPP") == 0) {
                     // Extract HyDFSfilename, localfilename, and order
                     filename = header.substr(9, header.find(" LOCALFILE") - 9);

@@ -208,6 +208,10 @@ int main(int argc, char* argv[]) {
     std::thread listener_thread(&Node::listen, node);
     listener_thread.detach();
 
+    std::ofstream log_file("rainstorm_server.log", std::ios::app);
+    RainStormServer server(8080, "RainStormFiles", log_file);
+    server.start();
+
     // Start command loop for user interaction
     node->command_loop();
 

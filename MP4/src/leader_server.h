@@ -8,9 +8,11 @@
 #include <fstream>
 #include <functional>
 
+#include "rainstorm_client.cpp"
+
 class LeaderServer {
 private:
-    std::vector<std::string> workers;  // List of worker addresses
+    std::vector<std::pair<std::string, int>> workers;  // List of worker addresses
     std::map<int, std::string> task_assignments;  // TaskID to worker mapping
     std::ofstream& log_file;
     int numPartitions;  // Fixed number of partitions
@@ -36,7 +38,7 @@ public:
 
     void assignWorks(const std::string& directoryPath);
 
-    void sendPartitionToWorker(const std::string& partitionPath, const std::string& worker);
+    void sendPartitionToWorker(const std::string& partitionPath, const std::string& worker, int port);
 };
 
 #endif // LEADER_SERVER_H
