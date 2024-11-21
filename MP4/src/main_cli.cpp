@@ -210,7 +210,15 @@ int main(int argc, char* argv[]) {
 
     std::ofstream log_file("rainstorm_server.log", std::ios::app);
     RainStormServer server(8090 + node_id, "RainStormFiles", log_file);
-    server.start();
+
+    // Start the server in a separate thread
+    std::thread server_thread([&server]() {
+        try {
+            server.start();
+        } catch (const std::exception& e) {
+            std::cerr << "Server error: " << e.what() << std::endl;
+        }
+    });
 
     // Start command loop for user interaction
     node->command_loop();
