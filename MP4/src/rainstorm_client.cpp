@@ -42,15 +42,15 @@ RainStormClient::~RainStormClient() {
     close_connection();
 }
 
-int RainStormClient::send_file(const std::string& localfilename, const std::string& HyDFSfilename) {
+int RainStormClient::send_rainstorm_file(const std::string& hydfs_src_file, const std::string& hydfs_dest_filename) {
     if (sockfd < 0) {
         _log_file << "No connection to server." << std::endl;
         return -1;
     }
 
-    std::ifstream file(localfilename, std::ios::binary);
+    std::ifstream file(hydfs_src_file, std::ios::binary);
     if (!file.is_open()) {
-        _log_file << "Cannot open local file: " << localfilename << std::endl;
+        _log_file << "Cannot open local file: " << hydfs_src_file << std::endl;
         return -1;
     }
 
@@ -58,7 +58,7 @@ int RainStormClient::send_file(const std::string& localfilename, const std::stri
     size_t filesize = file.tellg();
     file.seekg(0, std::ios::beg);
 
-    std::string request = "RAINSTORM_FILE " + HyDFSfilename + " SIZE " + std::to_string(filesize) + "\n";
+    std::string request = "RAINSTORM_FILE " + hydfs_dest_filename + " SIZE " + std::to_string(filesize) + "\n";
     if (send(sockfd, request.c_str(), request.size(), 0) < 0) {
         _log_file << "Failed to send file metadata." << std::endl;
         file.close();
@@ -75,7 +75,7 @@ int RainStormClient::send_file(const std::string& localfilename, const std::stri
     }
 
     file.close();
-    _log_file << "File sent successfully: " << HyDFSfilename << std::endl;
+    _log_file << "File sent successfully: " << hydfs_dest_filename << std::endl;
     return 0;
 }
 

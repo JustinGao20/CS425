@@ -8,7 +8,7 @@
 #include <fstream>
 #include <functional>
 
-#include "rainstorm_client.cpp"
+#include "rainstorm_client.h"
 
 class LeaderServer {
 private:
@@ -36,9 +36,9 @@ public:
     // Distribute files into /filename/partitionX.txt with 5 equal parts
     void distributeFiles(const std::string& sourceFilePath);
 
-    void assignWorks(const std::string& directoryPath);
+    void assignWorks(const std::string& src_file, const std::string& dest_file);
 
-    void sendPartitionToWorker(const std::string& partitionPath, const std::string& worker, int port);
+    void sendPartitionToWorker(const std::string& src_file, const std::string& dest_file, const std::string& worker, int port);
 };
 
 #endif // LEADER_SERVER_H

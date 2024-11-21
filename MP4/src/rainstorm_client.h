@@ -1,11 +1,10 @@
 #ifndef RAINSTORM_CLIENT_H
 #define RAINSTORM_CLIENT_H
 
-#include <string>     // For std::string
-#include <fstream>    // For std::ofstream
-#include <netinet/in.h> // For struct sockaddr_in
+#include <string>
+#include <fstream>
+#include <netinet/in.h> // For sockaddr_in
 
-// Declarations for RainStormClient
 class RainStormClient {
 private:
     int sockfd;
@@ -17,7 +16,7 @@ public:
     ~RainStormClient();
 
     void close_connection();
-    int send_file(const std::string& localfilename, const std::string& HyDFSfilename);
+    int send_rainstorm_file(const std::string& localfilename, const std::string& HyDFSfilename);
 };
 
 #endif // RAINSTORM_CLIENT_H

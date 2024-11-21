@@ -16,7 +16,7 @@ LeaderServer::LeaderServer(std::ofstream& log, int num_tasks)
 // The top synthesis for the elader serve
 void LeaderServer::run(const std::string& src_file, const std::string& dest_file, int num_tasks) {
    distributeFiles(src_file);
-   assignWorks(src_file);
+   assignWorks(src_file, dest_file);
 }
 
 // Add a new worker to the list
@@ -102,7 +102,7 @@ void LeaderServer::handle_failure(const std::string& failed_worker) {
 }
 
 // Function to assign partitions to workers
-void LeaderServer::assignWorks(const std::string& directoryPath) {
+void LeaderServer::assignWorks(const std::string& src_file, const std::string& dest_file) {
     if (workers.empty()) {
         log_file << "Error: No workers available to assign tasks." << std::endl;
         return;
@@ -110,7 +110,7 @@ void LeaderServer::assignWorks(const std::string& directoryPath) {
 
     // List all partition files in the directory
     std::vector<std::string> partitionFiles;
-    for (const auto& entry : fs::directory_iterator(directoryPath)) {
+    for (const auto& entry : fs::directory_iterator(src_file)) {
         if (fs::is_regular_file(entry.path())) {
             partitionFiles.push_back(entry.path().string());
         }
@@ -118,7 +118,7 @@ void LeaderServer::assignWorks(const std::string& directoryPath) {
 
     if (partitionFiles.size() != static_cast<std::size_t>(numPartitions)) {
         log_file << "Error: Expected " << numPartitions << " partitions but found " 
-                 << partitionFiles.size() << " in " << directoryPath << std::endl;
+                 << partitionFiles.size() << " in " << src_file << std::endl;
         return;
     }
 
@@ -128,7 +128,10 @@ void LeaderServer::assignWorks(const std::string& directoryPath) {
         const std::string& worker = workers[workerIndex].first;
         int port = 8090 + workers[workerIndex].second;
         // Send the partition to the worker
-        sendPartitionToWorker(partition, worker, port);
+
+        std::ofstream log_file("rainstorm_client.log", std::ios::app);
+        RainStormClient client(worker, port, log_file);
+        client.send_rainstorm_file((src_file + "/" + partition), dest_file);
 
         // Log the assignment
         log_file << "Assigned partition: " << partition << " to worker: " << worker << std::endl;
@@ -139,27 +142,27 @@ void LeaderServer::assignWorks(const std::string& directoryPath) {
 }
 
 // Helper function to send a partition to a worker
-void LeaderServer::sendPartitionToWorker(const std::string& partitionPath, const std::string& worker, int port) {
-    // Open the partition file in binary mode
-    std::ifstream partitionFile(partitionPath, std::ios::binary);
-    if (!partitionFile.is_open()) {
-        log_file << "Error: Cannot open partition file: " << partitionPath << std::endl;
-        return;
-    }
+// void LeaderServer::sendPartitionToWorker(const std::string& src_file, const std::string& dest_file, const std::string& worker, int port) {
+//     // Open the partition file in binary mode
+//     // std::ifstream partitionFile(partitionPath, std::ios::binary);
+//     // if (!partitionFile.is_open()) {
+//     //     log_file << "Error: Cannot open partition file: " << partitionPath << std::endl;
+//     //     return;
+//     // }
 
-    // Read the content of the file into memory
-    partitionFile.seekg(0, std::ios::end);
-    std::streamsize fileSize = partitionFile.tellg();
-    partitionFile.seekg(0, std::ios::beg);
+//     // // Read the content of the file into memory
+//     // partitionFile.seekg(0, std::ios::end);
+//     // std::streamsize fileSize = partitionFile.tellg();
+//     // partitionFile.seekg(0, std::ios::beg);
 
-    std::vector<char> fileBuffer(fileSize);
-    if (!partitionFile.read(fileBuffer.data(), fileSize)) {
-        log_file << "Error: Failed to read partition file: " << partitionPath << std::endl;
-        return;
-    }
+//     // std::vector<char> fileBuffer(fileSize);
+//     // if (!partitionFile.read(fileBuffer.data(), fileSize)) {
+//     //     log_file << "Error: Failed to read partition file: " << partitionPath << std::endl;
+//     //     return;
+//     // }
 
-    std::ofstream log_file("rainstorm_client.log", std::ios::app);
-    RainStormClient client(worker, port, log_file);
-
-    partitionFile.close();
-}
+//     std::ofstream log_file("rainstorm_client.log", std::ios::app);
+//     RainStormClient client(worker, port, log_file);
+//     client.send_rainstorm_file(src_file, dest_file);
+//     // partitionFile.close();
+// }
