@@ -1,9 +1,27 @@
 #include "rainstorm_server.h"
 #include <unistd.h>
 #include <cstring>
+#include <sys/stat.h>
+#include <sys/types.h>
 
 RainStormServer::RainStormServer(int port, const std::string& directory, std::ofstream& log_file)
     : port(port), _log_file(log_file), directory(directory) {
+    // Check if the directory exists
+    struct stat st;
+    if (stat(directory.c_str(), &st) != 0) {
+        // Directory does not exist; create it
+        if (mkdir(directory.c_str(), 0777) != 0) {
+            perror("Failed to create directory");
+            exit(EXIT_FAILURE);
+        }
+        _log_file << "Directory created: " << directory << std::endl;
+    } else if (!S_ISDIR(st.st_mode)) {
+        // Path exists but is not a directory
+        _log_file << "Error: Path exists and is not a directory: " << directory << std::endl;
+        exit(EXIT_FAILURE);
+    }
+
+    // Set up the server
     server_fd = socket(AF_INET, SOCK_STREAM, 0);
     if (server_fd < 0) {
         perror("Socket creation failed");

@@ -78,7 +78,7 @@ void LeaderServer::distributeFiles(const std::string& src_file) {
         sourceFile.read(buffer.data(), currentPartSize);
 
         // Create a new partition file
-        std::string partitionFilePath = outputDir +"/partition" + std::to_string(partIndex) + ".txt";
+        std::string partitionFilePath = outputDir + "/partition" + std::to_string(partIndex) + ".txt";
         std::ofstream output_file(partitionFilePath, std::ios::binary);
         if (!output_file.is_open()) {
             log_file << "Error: Cannot create partition file: " << partitionFilePath << std::endl;
