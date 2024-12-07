@@ -62,31 +62,54 @@ void RainStormServer::start() {
 }
 
 void RainStormServer::handle_client(int client_socket) {
-    char buffer[1024];
-    int bytes_read = read(client_socket, buffer, sizeof(buffer) - 1);
-    if (bytes_read <= 0) {
-        close(client_socket);
-        return;
+    char buffer[4096];
+    std::string command_buffer;
+    ssize_t bytes_read;
+    bool command_received = false;
+
+    while (!command_received) {
+        bytes_read = read(client_socket, buffer, sizeof(buffer));
+        if (bytes_read <= 0) {
+            // Handle error or client disconnect
+            close(client_socket);
+            return;
+        }
+
+        // Append what we just read to the command_buffer
+        command_buffer.append(buffer, bytes_read);
+
+        // Look for the newline delimiter for the command
+        size_t newline_pos = command_buffer.find('\n');
+        if (newline_pos != std::string::npos) {
+            // We found the command delimiter
+            std::string full_command = command_buffer.substr(0, newline_pos);
+
+            // The rest of the data (if any) is file content
+            std::string leftover_data = command_buffer.substr(newline_pos + 1);
+
+            command_received = true;
+
+            _log_file << "Received command: " << full_command << std::endl;
+
+            // Parse the command here
+            if (full_command.rfind("RAINSTORM_FILE", 0) == 0) {
+                // Extract filename and size
+                size_t filename_start = full_command.find(' ') + 1;
+                size_t size_key = full_command.find("SIZE ");
+                std::string filename = full_command.substr(filename_start, size_key - filename_start - 1);
+                size_t filesize = std::stoul(full_command.substr(size_key + 5));
+
+                // Now start receiving the file. The leftover_data might already contain
+                // some of the file’s binary content. Pass that data along to the file receiver.
+                receive_file(client_socket, directory + "/" + filename, filesize, leftover_data);
+            } else {
+                _log_file << "Unknown command received." << std::endl;
+            }
+        }
     }
-    buffer[bytes_read] = '\0';
-
-    std::string command(buffer);
-    _log_file << "Received command: " << command << std::endl;
-
-    if (command.rfind("RAINSTORM_FILE", 0) == 0) {
-        size_t filename_pos = command.find(' ') + 1;
-        size_t size_pos = command.find("SIZE ") + 5;
-        std::string filename = command.substr(filename_pos, size_pos - filename_pos - 6);
-        size_t filesize = std::stoul(command.substr(size_pos));
-        receive_file(client_socket, directory + "/" + filename, filesize);
-    } else {
-        _log_file << "Unknown command received." << std::endl;
-    }
-
-    close(client_socket);
 }
 
-void RainStormServer::receive_file(int client_socket, const std::string& filename, size_t filesize) {
+void RainStormServer::receive_file(int client_socket, const std::string& filename, size_t filesize, const std::string& initial_data) {
     std::ofstream file(filename, std::ios::binary);
     if (!file.is_open()) {
         _log_file << "Failed to open file for writing: " << filename << std::endl;
@@ -94,8 +117,15 @@ void RainStormServer::receive_file(int client_socket, const std::string& filenam
         return;
     }
 
-    char buffer[4096];
     size_t total_received = 0;
+
+    // If we have leftover data from the command reading phase, write it first
+    if (!initial_data.empty()) {
+        file.write(initial_data.data(), initial_data.size());
+        total_received += initial_data.size();
+    }
+
+    char buffer[4096];
 
     while (total_received < filesize) {
         int bytes_received = read(client_socket, buffer, sizeof(buffer));

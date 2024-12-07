@@ -19,7 +19,7 @@ public:
 
 private:
     void handle_client(int client_socket);
-    void receive_file(int client_socket, const std::string& filename, size_t filesize);
+    void receive_file(int client_socket, const std::string& filename, size_t filesize, const std::string& initial_data);
     void send_ack(int client_socket, const std::string& message);
 
     int server_fd;
