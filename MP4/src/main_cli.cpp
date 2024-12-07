@@ -160,16 +160,65 @@ void Node::command_loop() {
                 std::cerr << "Error: Could not list membership IDs on the ring." << std::endl;
             }
         } else if (command.rfind("rainstorm", 0) == 0) {
-            std::istringstream iss(command);
-            std::string command, op1, op2, src_file, dest_file;
-            int num_tasks;
-            iss >> command >> op1 >> op2 >> src_file >> dest_file >> num_tasks;
+            // std::istringstream iss(command);
+            // std::string command, op1, op2, src_file, dest_file;
+            // int num_tasks;
+            // // rainstorm <op1> <op2> <src_file> <dest_file> <num_tasks> "X1" "X2"
+            // iss >> command >> op1 >> op2 >> src_file >> dest_file >> num_tasks;
 
-            LeaderServer* leader_server = new LeaderServer(_log_file, num_tasks);
-            this->add_leader_server(leader_server);
-            leader_server->run(src_file, dest_file, num_tasks, op1, op2);
-            // also need to erase job after finish
-            std::cout << "RainStorm job submitted" << std::endl;
+            // LeaderServer* leader_server = new LeaderServer(_log_file, num_tasks);
+            // this->add_leader_server(leader_server);
+            // leader_server->run(src_file, dest_file, num_tasks, op1, op2);
+            // // also need to erase job after finish
+            // std::cout << "RainStorm job submitted" << std::endl;
+            std::istringstream iss(command);
+            std::string keyword, op1, op2, src_file, dest_file;
+            std::string x1_param, x2_param;
+            int num_tasks;
+
+            // Parse fixed fields
+            iss >> keyword >> op1;
+
+            // Parse X1 (parameter for op1) enclosed in quotes
+            if (!iss.eof()) {
+                std::getline(iss, x1_param, '"'); // Discard up to the first quote
+                std::getline(iss, x1_param, '"'); // Extract X1
+            } else {
+                std::cerr << "Error: Missing parameter X1 in command." << std::endl;
+                return;
+            }
+
+            // Continue parsing op2
+            iss >> op2;
+
+            // Parse X2 (parameter for op2) enclosed in quotes
+            if (!iss.eof()) {
+                std::getline(iss, x2_param, '"'); // Discard up to the first quote
+                std::getline(iss, x2_param, '"'); // Extract X2
+            } else {
+                std::cerr << "Error: Missing parameter X2 in command." << std::endl;
+                return;
+            }
+
+            // Parse remaining fields
+            iss >> src_file >> dest_file >> num_tasks;
+
+            // Log parsed input for debugging
+            _log_file << "Parsed RainStorm Command:" << std::endl;
+            _log_file << "  op1: " << op1 << ", X1: " << x1_param << std::endl;
+            _log_file << "  op2: " << op2 << ", X2: " << x2_param << std::endl;
+            _log_file << "  Source file: " << src_file << std::endl;
+            _log_file << "  Destination file: " << dest_file << std::endl;
+            _log_file << "  Number of tasks: " << num_tasks << std::endl;
+
+            // Create and run the LeaderServer job
+            std::unique_ptr<LeaderServer> leader_server = std::make_unique<LeaderServer>(_log_file, num_tasks);
+            this->add_leader_server(leader_server.get());
+
+            // Run the job
+            leader_server->run(src_file, dest_file, num_tasks, op1, x1_param, op2, x2_param);
+
+            std::cout << "RainStorm job completed successfully!" << std::endl;
         } else if (command == "exit") {
             break;
         } else {

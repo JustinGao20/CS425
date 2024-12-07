@@ -69,7 +69,6 @@ void RainStormServer::handle_client(int client_socket) {
     bool command_received = false;
 
     // Read command line until newline
-    // We'll store all data into command_buffer until we find newline.
     std::string command_buffer;
     while (!command_received) {
         int bytes_read = read(client_socket, buffer, sizeof(buffer));
@@ -89,57 +88,70 @@ void RainStormServer::handle_client(int client_socket) {
     _log_file << "Received command: " << command_line << std::endl;
 
     // Parse the command
-    // Format: RAINSTORM_FILE <filename> SIZE <filesize> PATTERN "<pattern>" SIGNPOST "<signPostType>"
-    std::string filename, pattern, signPostType;
+    // Format:
+    // RAINSTORM_FILE <filename> SIZE <filesize>
+    // OP1 "<op1>" X1 "<x1_param>"
+    // OP2 "<op2>" X2 "<x2_param>"
+    std::string filename, op1, x1_param, op2, x2_param;
     size_t filesize = 0;
 
     {
         std::istringstream iss(command_line);
         std::string token;
-        iss >> token;      // RAINSTORM_FILE
-        iss >> filename;   // filename
+        iss >> token;       // RAINSTORM_FILE
+        iss >> filename;    // filename
 
-        iss >> token; // SIZE
-        iss >> filesize; // filesize
+        iss >> token;       // SIZE
+        iss >> filesize;    // filesize
 
-        iss >> token; // PATTERN
-        std::getline(iss, pattern, '"'); // discard up to quote
-        std::getline(iss, pattern, '"'); // pattern
+        // Parse OP1 and X1
+        iss >> token; // OP1
+        std::getline(iss, op1, '"');  // discard up to quote
+        std::getline(iss, op1, '"');  // actual op1 value
 
-        iss >> token; // SIGNPOST
-        std::getline(iss, signPostType, '"'); // discard up to quote
-        std::getline(iss, signPostType, '"'); // signPostType
+        iss >> token; // X1
+        std::getline(iss, x1_param, '"');  // discard up to quote
+        std::getline(iss, x1_param, '"');  // actual x1_param
+
+        // Parse OP2 and X2
+        iss >> token; // OP2
+        std::getline(iss, op2, '"');  // discard up to quote
+        std::getline(iss, op2, '"');  // actual op2 value
+
+        iss >> token; // X2
+        std::getline(iss, x2_param, '"');  // discard up to quote
+        std::getline(iss, x2_param, '"');  // actual x2_param
     }
 
-    // After extracting the command line, we might have additional data already read from the socket
-    // after the newline. Extract that leftover initial_data (if any).
+    // Extract leftover data after the newline (if any)
     size_t newline_pos = command_buffer.find('\n');
     std::string leftover_data;
     if (newline_pos != std::string::npos && (newline_pos + 1) < command_buffer.size()) {
         leftover_data = command_buffer.substr(newline_pos + 1);
     }
 
-    _log_file << "Parsed file: " << filename << ", filesize: " << filesize
-              << ", pattern: " << pattern << ", signPostType: " << signPostType << std::endl;
+    _log_file << "Parsed file: " << filename << ", filesize: " << filesize << std::endl;
+    _log_file << "OP1: " << op1 << ", X1: " << x1_param << std::endl;
+    _log_file << "OP2: " << op2 << ", X2: " << x2_param << std::endl;
 
     // Now receive the file using the known filesize
     std::string full_path = directory + "/" + filename;
     receive_file(client_socket, full_path, filesize, leftover_data);
 
     // Process the file after successful reception
-    auto filteredResults = writeFilteredResultsToFile(full_path, pattern);
-    auto categoryCounts = countCategoriesForSignPostType(signPostType);
+    // NOTE: Update these functions to handle op1, x1_param, op2, x2_param if needed.
+    auto filteredResults = writeFilteredResultsToFile(full_path, op1, x1_param, op2, x2_param);
+    auto categoryCounts = countCategoriesForSignPostType(full_path, op1, x1_param, op2, x2_param);
 
-    // Print results to stdout
-    std::cout << "Filtered Results (OBJECTID, Sign_Type) containing pattern \"" 
-              << pattern << "\":\n";
+    // Log results to server log
+    _log_file << "Filtered Results for op1/op2:\n";
     for (const auto &res : filteredResults) {
-        std::cout << "OBJECTID: " << res.first << ", Sign_Type: " << res.second << "\n";
+        _log_file << "OBJECTID: " << res.first << ", Sign_Type: " << res.second << "\n";
     }
 
-    std::cout << "\nCategory counts for Sign_Post = \"" << signPostType << "\":\n";
+    _log_file << "\nCategory counts:\n";
     for (const auto &kv : categoryCounts) {
-        std::cout << "Category: \"" << kv.first << "\" -> " << kv.second << "\n";
+        _log_file << "Category: \"" << kv.first << "\" -> " << kv.second << "\n";
     }
 
     // Stream results back to the client

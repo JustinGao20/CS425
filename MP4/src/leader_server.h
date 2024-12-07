@@ -28,7 +28,13 @@ public:
     void delete_worker(const std::string& worker, int node_id);
 
     // Assign tasks to workers in a round-robin manner
-    void run(const std::string& src_file, const std::string& dest_file, int num_tasks, const std::string& pattern, const std::string& signPostType);
+    void run(const std::string& src_file, 
+                       const std::string& dest_file, 
+                       int num_tasks, 
+                       const std::string& op1, 
+                       const std::string& x1_param, 
+                       const std::string& op2, 
+                       const std::string& x2_param);
 
     // Handle worker failure and reschedule tasks
     void handle_failure(const std::string& failed_worker);
@@ -36,9 +42,12 @@ public:
     // Distribute files into /filename/partitionX.txt with 5 equal parts
     void distributeFiles(const std::string& sourceFilePath);
 
-    void assignWorks(const std::string& src_file, const std::string& dest_file, const std::string& pattern, const std::string& signPostType);
-
-    void sendPartitionToWorker(const std::string& src_file, const std::string& dest_file, const std::string& worker, int port);
+    void assignWorks(const std::string& src_file, 
+                                const std::string& dest_file, 
+                                const std::string& op1, 
+                                const std::string& x1_param, 
+                                const std::string& op2, 
+                                const std::string& x2_param);
 };
 
 #endif // LEADER_SERVER_H

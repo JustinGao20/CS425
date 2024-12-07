@@ -17,10 +17,13 @@ public:
     ~RainStormClient();
 
     void close_connection();
-    int send_rainstorm_file(const std::string& hydfs_src_file,
-    const std::string& hydfs_dest_filename,
-    const std::string& pattern,
-    const std::string& signPostType);
+    int send_rainstorm_file(
+        const std::string& hydfs_src_file,
+        const std::string& hydfs_dest_filename,
+        const std::string& op1, 
+        const std::string& x1_param, 
+        const std::string& op2, 
+        const std::string& x2_param);
 };
 
 #endif // RAINSTORM_CLIENT_H
