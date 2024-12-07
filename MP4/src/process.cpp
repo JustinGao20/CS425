@@ -23,81 +23,55 @@ static std::vector<std::string> splitCSVLine(const std::string &line) {
     return fields;
 }
 
-std::vector<std::string> filterLinesContainingPattern(
-    const std::string &filename,
+std::string filterLinesContainingPattern(
+    const std::string &line,
     const std::string &pattern
 ) {
-    std::vector<std::string> result;
-
-    std::ifstream file(filename);
-    if (!file.is_open()) {
-        std::cerr << "Error: cannot open file " << filename << "\n";
-        return result;
-    }
-
-    std::string line;
-
     // Read the rest of the file line by line
-    while (std::getline(file, line)) {
-        if (line.find(pattern) != std::string::npos) {
-            // The entire line contains the pattern, store the full line
-            result.push_back(line);
-        }
+    if (line.find(pattern) != std::string::npos) {
+        return line;
+    } else {
+        return "";
     }
-
-    return result;
 }
 
-// New function: writes filtered results to a file
-void writeFilteredResultsToFile( 
-    const std::string &filename,
-    const std::string &pattern
-) {
-    // Get the filtered lines
-    const std::vector<std::string> &filteredLines = filterLinesContainingPattern(filename, pattern);
-
-    std::ofstream outFile("filtered_output_app1.txt");
+void writeFilteredResultsToFile(const std::string &line) {
+    std::ofstream outFile("filtered_output_app1.log");
+    if (line.empty()) {
+        // If the line is empty, do nothing and just return
+        return;
+    }
     if (!outFile.is_open()) {
-        std::cerr << "Error: cannot open file " << "filtered_output_app1.txt" << " for writing.\n";
-        return; // Return empty vector if no file could be opened
+        std::cerr << "Error: cannot open file filtered_output_app1.txt for writing.\n";
     }
 
-    for (const auto &line : filteredLines) {
-        // Write full line to the output file
-        outFile << line << "\n";
-    }
+    // Write the single line to the output file
+    outFile << line << "\n";
 
     outFile.close();
 }
 
 // Extracts (OBJECTID, Sign_Type) pairs from a vector of CSV lines
-std::vector<std::pair<std::string, std::string>> extractObjectIDAndSignTypeFromFile() {
-    std::vector<std::pair<std::string, std::string>> objectIDSignTypePairs;
+std::pair<std::string, std::string> extractObjectIDAndSignTypeFromLine(const std::string &line) {
+    auto fields = splitCSVLine(line);
 
-    std::ifstream inFile("filtered_output_app1.txt");
-    if (!inFile.is_open()) {
-        std::cerr << "Error: cannot open file filtered_output_app1.txt for reading.\n";
-        return objectIDSignTypePairs; // returns empty vector
+    std::ofstream outFile("select_output_app1.log");
+    if (!outFile.is_open()) {
+        std::cerr << "Error: cannot open file select_output_app1.txt for writing.\n";
     }
 
-    std::string line;
-    while (std::getline(inFile, line)) {
-        // Parse the line to extract OBJECTID and Sign_Type
-        auto fields = splitCSVLine(line);
-
-        // Ensure we have enough fields for OBJECTID and Sign_Type
-        if (fields.size() <= Sign_Type) {
-            fields.resize(Sign_Type + 1, "");
-        }
-
-        std::string objectID = (OBJECTID < fields.size()) ? fields[OBJECTID] : "";
-        std::string signType = (Sign_Type < fields.size()) ? fields[Sign_Type] : "";
-
-        objectIDSignTypePairs.emplace_back(objectID, signType);
+    // Ensure we have enough fields for OBJECTID and Sign_Type
+    if (fields.size() <= Sign_Type) {
+        fields.resize(Sign_Type + 1, "");
     }
 
-    inFile.close();
-    return objectIDSignTypePairs;
+    std::string objectID = (OBJECTID < fields.size()) ? fields[OBJECTID] : "";
+    std::string signType = (Sign_Type < fields.size()) ? fields[Sign_Type] : "";
+
+    outFile << "objectID" << objectID << "," << "signType" << signType << ","<< "\n";
+    outFile.close();
+
+    return {objectID, signType};
 }
 
 

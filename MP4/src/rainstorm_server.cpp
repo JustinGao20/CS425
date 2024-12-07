@@ -137,40 +137,27 @@ void RainStormServer::handle_client(int client_socket) {
     // Now receive the file using the known filesize
     std::string full_path = directory + "/" + filename;
     receive_file(client_socket, full_path, filesize, leftover_data);
+    
+    //Application 1
+    std::ifstream file(full_path);
+    if (!file.is_open()) {
+        std::cerr << "Error: cannot open file " << filename << "\n";
+    }
 
-    // Process the file after successful reception
-    // NOTE: Update these functions to handle op1, x1_param, op2, x2_param if needed.
-
-    auto filteredResults = filterLinesContainingPattern(full_path, x1_param);
-    writeFilteredResultsToFile(full_path, x1_param);
-    auto categoryCounts = extractObjectIDAndSignTypeFromFile();
+    std::string line;
+    while (std::getline(file, line)) {
+        auto filteredResults = filterLinesContainingPattern(line, x1_param);
+        // Stream results back to the client
+        auto results_to_send = "FILTERED_RESULTS: " + filteredResults;
+        send(client_socket, results_to_send.c_str(), results_to_send.size(), 0);
+        writeFilteredResultsToFile(filteredResults);
+        auto selectResults = extractObjectIDAndSignTypeFromLine(filteredResults);
+        auto results2_to_send = "SELECT_RESULTS: Object ID: " + selectResults.first  + "Sign Type: "  + selectResults.second + "\n";
+        send(client_socket, results2_to_send.c_str(), results2_to_send.size(), 0);
+    }
     
     //writeFilteredResultsToFile(full_path, op1, x1_param, op2, x2_param);
     //auto categoryCounts = countCategoriesForSignPostType(full_path, op1, x1_param, op2, x2_param);
-
-    // Log results to server log
-    _log_file << "Filtered Results for op1/op2:\n";
-    for (const auto &res : filteredResults) {
-        _log_file  << res <<  "\n";
-    }
-
-    _log_file << "\nCategory counts:\n";
-    for (const auto &kv : categoryCounts) {
-        _log_file << "Object ID: " << kv.first << "Sign Type" << kv.second << "\n";
-    }
-
-    // Stream results back to the client
-    send(client_socket, "FILTERED_RESULTS\n", 17, 0);
-    for (const auto& pair : filteredResults) {
-        std::string line = pair;
-        send(client_socket, line.c_str(), line.size(), 0);
-    }
-
-    send(client_socket, "CATEGORY_COUNTS\n", 16, 0);
-    for (const auto& kv : categoryCounts) {
-        std::string line = "Object ID: " + kv.first  + "Sign Type"  + kv.second + "\n";
-        send(client_socket, line.c_str(), line.size(), 0);
-    }
 
     send(client_socket, "DONE\n", 5, 0);
     close(client_socket);

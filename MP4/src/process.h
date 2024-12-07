@@ -80,19 +80,15 @@ static const size_t GlobalID         = 19;
 // Filters the given CSV file for lines containing 'pattern'.
 // Returns a vector of (OBJECTID, Sign_Type) pairs.
 // op1
-std::vector<std::string> filterLinesContainingPattern(
-    const std::string &filename,
+std::string filterLinesContainingPattern(
+    const std::string &line,
     const std::string &pattern
 );
 
-
-void writeFilteredResultsToFile( 
-    const std::string &filename,
-    const std::string &pattern
-);
+void writeFilteredResultsToFile(const std::string &line);
 
 // op2
-std::vector<std::pair<std::string, std::string>> extractObjectIDAndSignTypeFromFile();
+std::pair<std::string, std::string> extractObjectIDAndSignTypeFromLine(const std::string &line);
 
 
 //op2
