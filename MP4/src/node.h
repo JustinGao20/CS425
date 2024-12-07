@@ -88,6 +88,8 @@ public:
     // CLI loop to accept and process user commands
     void command_loop();
 
+    std::string read_quoted(std::istringstream &iss);
+
 private:
     std::vector<std::string> message_queue;  // queue for storing received messages
     std::mutex queue_mutex;                 // Mutex to protect access to the message queue
