@@ -173,35 +173,14 @@ void Node::command_loop() {
             // std::cout << "RainStorm job submitted" << std::endl;
             std::istringstream iss(command);
             std::string keyword, op1, op2, src_file, dest_file;
-            std::string x1_param, x2_param;
             int num_tasks;
 
-            // Parse fixed fields
-            iss >> keyword >> op1;
+            // First parse the known fixed fields
+            iss >> keyword >> op1 >> op2 >> src_file >> dest_file >> num_tasks;
 
-            // Parse X1 (parameter for op1) enclosed in quotes
-            if (!iss.eof()) {
-                std::getline(iss, x1_param, '"'); // Discard up to the first quote
-                std::getline(iss, x1_param, '"'); // Extract X1
-            } else {
-                std::cerr << "Error: Missing parameter X1 in command." << std::endl;
-                return;
-            }
-
-            // Continue parsing op2
-            iss >> op2;
-
-            // Parse X2 (parameter for op2) enclosed in quotes
-            if (!iss.eof()) {
-                std::getline(iss, x2_param, '"'); // Discard up to the first quote
-                std::getline(iss, x2_param, '"'); // Extract X2
-            } else {
-                std::cerr << "Error: Missing parameter X2 in command." << std::endl;
-                return;
-            }
-
-            // Parse remaining fields
-            iss >> src_file >> dest_file >> num_tasks;
+            // Now manually parse the quoted strings for X1 and X2
+            std::string x1_param = read_quoted(iss);
+            std::string x2_param = read_quoted(iss);
 
             // Log parsed input for debugging
             _log_file << "Parsed RainStorm Command:" << std::endl;
@@ -225,6 +204,22 @@ void Node::command_loop() {
             std::cout << "Unknown command. Please try again." << std::endl;
         }
     }
+}
+
+std::string Node::read_quoted(std::istringstream &iss) {
+    // Skip whitespace until we hit a quote
+    char c;
+    while (iss.get(c)) {
+        if (c == '"') break;
+    }
+
+    // Now read until the next quote
+    std::string result;
+    while (iss.get(c)) {
+        if (c == '"') break;
+        result.push_back(c);
+    }
+    return result;
 }
 
 int main(int argc, char* argv[]) {
