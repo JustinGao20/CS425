@@ -46,55 +46,67 @@ void LeaderServer::delete_worker(const std::string& worker, int node_id) {
 void LeaderServer::distributeFiles(const std::string& src_file) {
     const std::string outputDir = src_file;
     fs::create_directories(outputDir);
-    // Open the source file in binary mode
-    std::ifstream sourceFile("HyDFS/" + src_file, std::ios::binary);
+
+    // Open the source file in text mode
+    std::ifstream sourceFile("HyDFS/" + src_file);
     if (!sourceFile.is_open()) {
         log_file << "Error: Cannot open file: " << src_file << std::endl;
         return;
     }
 
-    // Calculate file size
-    sourceFile.seekg(0, std::ios::end);
-    std::streamsize fileSize = sourceFile.tellg();
-    sourceFile.seekg(0, std::ios::beg);
+    // Count the total number of lines in the source file
+    std::string line;
+    size_t totalLines = 0;
+    while (std::getline(sourceFile, line)) {
+        ++totalLines;
+    }
 
-    if (fileSize <= 0) {
-        log_file << "Error: File is empty or could not determine size: " << src_file << std::endl;
+    // If file is empty, log and return
+    if (totalLines == 0) {
+        log_file << "Error: File is empty: " << src_file << std::endl;
         return;
     }
 
-    // Calculate the size of each partition
-    std::streamsize partSize = fileSize / numPartitions;
-    std::streamsize remainder = fileSize % numPartitions;
+    // Calculate how many lines per partition and the remainder
+    size_t linesPerPart = totalLines / numPartitions;
+    size_t remainder = totalLines % numPartitions;
 
-    // Buffer to store file data for each partition
-    std::vector<char> buffer(partSize + (remainder > 0 ? 1 : 0)); // Allocate max needed buffer
+    // Reset the file pointer to the beginning
+    sourceFile.clear();
+    sourceFile.seekg(0, std::ios::beg);
 
-    // Split file into partitions
+    // Create and write the partitions
     for (int partIndex = 1; partIndex <= numPartitions; ++partIndex) {
-        std::streamsize currentPartSize = partSize + (partIndex <= remainder ? 1 : 0); // Adjust for remainder
+        size_t currentPartLineCount = linesPerPart + (partIndex <= static_cast<int>(remainder) ? 1 : 0);
 
-        // Read the current part into the buffer
-        sourceFile.read(buffer.data(), currentPartSize);
-
-        // Create a new partition file
+        // Construct the partition file path
         std::string partitionFilePath = outputDir + "/partition" + std::to_string(partIndex) + ".txt";
-        std::ofstream output_file(partitionFilePath, std::ios::binary);
+        std::ofstream output_file(partitionFilePath);
         if (!output_file.is_open()) {
             log_file << "Error: Cannot create partition file: " << partitionFilePath << std::endl;
+            // If we cannot create this partition file, continue with the next partition
+            // (though this may leave the distribution incomplete)
+            for (size_t skipped = 0; skipped < currentPartLineCount && std::getline(sourceFile, line); ++skipped) {
+                // We still need to consume these lines from the sourceFile even if we can't write
+            }
             continue;
         }
 
-        // Write the buffer to the partition file
-        output_file.write(buffer.data(), currentPartSize);
+        // Write the appropriate number of lines to this partition
+        size_t writtenLines = 0;
+        while (writtenLines < currentPartLineCount && std::getline(sourceFile, line)) {
+            output_file << line << "\n";
+            ++writtenLines;
+        }
+
         output_file.close();
 
         log_file << "Created partition file: " << partitionFilePath
-                 << " with size " << currentPartSize << " bytes" << std::endl;
+                 << " with " << writtenLines << " lines" << std::endl;
     }
+
     sourceFile.close();
 }
-
 
 // Handle worker failure and reschedule tasks
 void LeaderServer::handle_failure(const std::string& failed_worker) {
@@ -131,7 +143,7 @@ void LeaderServer::assignWorks(const std::string& src_file, const std::string& d
 
         std::ofstream log_file("rainstorm_client.log", std::ios::app);
         RainStormClient client(worker, port, log_file);
-        client.send_rainstorm_file((src_file + "/" + partition), dest_file);
+        client.send_rainstorm_file(partition, dest_file);
 
         // Log the assignment
         log_file << "Assigned partition: " << partition << " to worker: " << worker << std::endl;
