@@ -2,6 +2,8 @@
 #include <unistd.h>
 #include <arpa/inet.h>
 #include <cstring>
+#include <fstream>
+#include <iostream>
 #include "addr_util.h"
 
 RainStormClient::RainStormClient(const std::string& hostname, int port, std::ofstream& log_file)
@@ -59,8 +61,14 @@ int RainStormClient::send_rainstorm_file(
         return -1;
     }
 
-    // Construct the simplified command line
-    std::string request = "RAINSTORM_FILE " + hydfs_dest_filename + 
+    // Determine file size
+    file.seekg(0, std::ios::end);
+    size_t filesize = file.tellg();
+    file.seekg(0, std::ios::beg);
+
+    // Construct the command line with SIZE
+    std::string request = "RAINSTORM_FILE " + hydfs_dest_filename +
+                          " SIZE " + std::to_string(filesize) +
                           " PATTERN \"" + pattern + "\"" +
                           " SIGNPOST \"" + signPostType + "\"\n";
 
