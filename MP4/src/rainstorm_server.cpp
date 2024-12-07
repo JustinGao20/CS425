@@ -1,8 +1,10 @@
 #include "rainstorm_server.h"
 #include <unistd.h>
+#include <sstream>
 #include <cstring>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include "process.h"
 
 RainStormServer::RainStormServer(int port, const std::string& directory, std::ofstream& log_file)
     : port(port), _log_file(log_file), directory(directory) {
@@ -62,51 +64,94 @@ void RainStormServer::start() {
 }
 
 void RainStormServer::handle_client(int client_socket) {
-    char buffer[4096];
-    std::string command_buffer;
-    ssize_t bytes_read;
+    std::string command_line;
+    char buffer[1024];
     bool command_received = false;
 
+    // Read command line until newline
     while (!command_received) {
-        bytes_read = read(client_socket, buffer, sizeof(buffer));
+        int bytes_read = read(client_socket, buffer, sizeof(buffer));
         if (bytes_read <= 0) {
-            // Handle error or client disconnect
             close(client_socket);
             return;
         }
+        command_line.append(buffer, bytes_read);
 
-        // Append what we just read to the command_buffer
-        command_buffer.append(buffer, bytes_read);
-
-        // Look for the newline delimiter for the command
-        size_t newline_pos = command_buffer.find('\n');
+        size_t newline_pos = command_line.find('\n');
         if (newline_pos != std::string::npos) {
-            // We found the command delimiter
-            std::string full_command = command_buffer.substr(0, newline_pos);
-
-            // The rest of the data (if any) is file content
-            std::string leftover_data = command_buffer.substr(newline_pos + 1);
-
+            command_line = command_line.substr(0, newline_pos);
             command_received = true;
-
-            _log_file << "Received command: " << full_command << std::endl;
-
-            // Parse the command here
-            if (full_command.rfind("RAINSTORM_FILE", 0) == 0) {
-                // Extract filename and size
-                size_t filename_start = full_command.find(' ') + 1;
-                size_t size_key = full_command.find("SIZE ");
-                std::string filename = full_command.substr(filename_start, size_key - filename_start - 1);
-                size_t filesize = std::stoul(full_command.substr(size_key + 5));
-
-                // Now start receiving the file. The leftover_data might already contain
-                // some of the file’s binary content. Pass that data along to the file receiver.
-                receive_file(client_socket, directory + "/" + filename, filesize, leftover_data);
-            } else {
-                _log_file << "Unknown command received." << std::endl;
-            }
         }
     }
+
+    _log_file << "Received command: " << command_line << std::endl;
+
+    // Parse the command
+    std::string filename, pattern, signPostType;
+    {
+        std::istringstream iss(command_line);
+        std::string token;
+        iss >> token; // RAINSTORM_FILE
+        iss >> filename; // filename
+
+        iss >> token; // PATTERN
+        std::getline(iss, pattern, '"'); // discard up to quote
+        std::getline(iss, pattern, '"');
+
+        iss >> token; // SIGNPOST
+        std::getline(iss, signPostType, '"'); // discard up to quote
+        std::getline(iss, signPostType, '"');
+    }
+
+    // Receive file content dynamically
+    std::string full_path = directory + "/" + filename;
+    std::ofstream file(full_path, std::ios::binary);
+    if (!file.is_open()) {
+        _log_file << "Failed to open file for writing: " << full_path << std::endl;
+        send_ack(client_socket, "ERROR");
+        return;
+    }
+
+    _log_file << "Receiving file: " << filename << std::endl;
+    int bytes_read;
+    while ((bytes_read = read(client_socket, buffer, sizeof(buffer))) > 0) {
+        file.write(buffer, bytes_read);
+    }
+    file.close();
+    _log_file << "File received successfully: " << full_path << std::endl;
+
+    // Process the file
+    auto filteredResults = writeFilteredResultsToFile(full_path, pattern);
+    auto categoryCounts = countCategoriesForSignPostType(signPostType);
+
+    // 1) Use the filterLinesContainingPattern function
+    std::cout << "Filtered Results (OBJECTID, Sign_Type) containing pattern \"" 
+              << pattern << "\":\n";
+    for (const auto &res : filteredResults) {
+        std::cout << "OBJECTID: " << res.first << ", Sign_Type: " << res.second << "\n";
+    }
+
+    // 2) Use the countCategoriesForSignPostType function
+    std::cout << "\nCategory counts for Sign_Post = \"" << signPostType << "\":\n";
+    for (const auto &kv : categoryCounts) {
+        std::cout << "Category: \"" << kv.first << "\" -> " << kv.second << "\n";
+    }
+
+    // Stream results back to the client
+    send(client_socket, "FILTERED_RESULTS\n", 17, 0);
+    for (const auto& pair : filteredResults) {
+        std::string line = "OBJECTID: " + pair.first + ", Sign_Type: " + pair.second + "\n";
+        send(client_socket, line.c_str(), line.size(), 0);
+    }
+
+    send(client_socket, "CATEGORY_COUNTS\n", 16, 0);
+    for (const auto& kv : categoryCounts) {
+        std::string line = "Category: \"" + kv.first + "\" -> " + std::to_string(kv.second) + "\n";
+        send(client_socket, line.c_str(), line.size(), 0);
+    }
+
+    send(client_socket, "DONE\n", 5, 0);
+    close(client_socket);
 }
 
 void RainStormServer::receive_file(int client_socket, const std::string& filename, size_t filesize, const std::string& initial_data) {

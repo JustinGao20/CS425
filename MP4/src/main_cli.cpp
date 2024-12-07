@@ -167,7 +167,7 @@ void Node::command_loop() {
 
             LeaderServer* leader_server = new LeaderServer(_log_file, num_tasks);
             this->add_leader_server(leader_server);
-            leader_server->run(src_file, dest_file, num_tasks);
+            leader_server->run(src_file, dest_file, num_tasks, op1, op2);
             // also need to erase job after finish
             std::cout << "RainStorm job submitted" << std::endl;
         } else if (command == "exit") {

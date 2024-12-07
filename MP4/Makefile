@@ -10,7 +10,7 @@ LIBS = -lssl -lcrypto
 # Source files for each target
 SERVER_SRCS = src/grep_server.cpp
 CLIENT_SRCS = src/grep_client.cpp
-NODE_SRCS = src/TCP_server.cpp src/TCP_client.cpp src/main_cli.cpp src/node.cpp src/UDP_sender.cpp src/file_system.cpp src/addr_util.cpp src/leader_server.cpp src/rainstorm_client.cpp src/rainstorm_server.cpp
+NODE_SRCS = src/TCP_server.cpp src/TCP_client.cpp src/main_cli.cpp src/node.cpp src/UDP_sender.cpp src/file_system.cpp src/addr_util.cpp src/leader_server.cpp src/rainstorm_client.cpp src/rainstorm_server.cpp src/process.cpp
 
 # Target executables
 SERVER_TARGET = server

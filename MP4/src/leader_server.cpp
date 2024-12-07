@@ -14,9 +14,9 @@ LeaderServer::LeaderServer(std::ofstream& log, int num_tasks)
     : workers(), log_file(log), numPartitions(num_tasks) {}
 
 // The top synthesis for the elader serve
-void LeaderServer::run(const std::string& src_file, const std::string& dest_file, int num_tasks) {
+void LeaderServer::run(const std::string& src_file, const std::string& dest_file, int num_tasks, const std::string& pattern, const std::string& signPostType) {
    distributeFiles(src_file);
-   assignWorks(src_file, dest_file);
+   assignWorks(src_file, dest_file, pattern, signPostType);
 }
 
 // Add a new worker to the list
@@ -114,7 +114,7 @@ void LeaderServer::handle_failure(const std::string& failed_worker) {
 }
 
 // Function to assign partitions to workers
-void LeaderServer::assignWorks(const std::string& src_file, const std::string& dest_file) {
+void LeaderServer::assignWorks(const std::string& src_file, const std::string& dest_file, const std::string& pattern, const std::string& signPostType) {
     if (workers.empty()) {
         log_file << "Error: No workers available to assign tasks." << std::endl;
         return;
@@ -143,7 +143,7 @@ void LeaderServer::assignWorks(const std::string& src_file, const std::string& d
 
         std::ofstream log_file("rainstorm_client.log", std::ios::app);
         RainStormClient client(worker, port, log_file);
-        client.send_rainstorm_file(partition, dest_file);
+        client.send_rainstorm_file(partition, dest_file, pattern, signPostType);
 
         // Log the assignment
         log_file << "Assigned partition: " << partition << " to worker: " << worker << std::endl;

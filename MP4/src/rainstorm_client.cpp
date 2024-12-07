@@ -42,7 +42,12 @@ RainStormClient::~RainStormClient() {
     close_connection();
 }
 
-int RainStormClient::send_rainstorm_file(const std::string& hydfs_src_file, const std::string& hydfs_dest_filename) {
+int RainStormClient::send_rainstorm_file(
+    const std::string& hydfs_src_file,
+    const std::string& hydfs_dest_filename,
+    const std::string& pattern,
+    const std::string& signPostType)
+{
     if (sockfd < 0) {
         _log_file << "No connection to server." << std::endl;
         return -1;
@@ -54,17 +59,18 @@ int RainStormClient::send_rainstorm_file(const std::string& hydfs_src_file, cons
         return -1;
     }
 
-    file.seekg(0, std::ios::end);
-    size_t filesize = file.tellg();
-    file.seekg(0, std::ios::beg);
+    // Construct the simplified command line
+    std::string request = "RAINSTORM_FILE " + hydfs_dest_filename + 
+                          " PATTERN \"" + pattern + "\"" +
+                          " SIGNPOST \"" + signPostType + "\"\n";
 
-    std::string request = "RAINSTORM_FILE " + hydfs_dest_filename + " SIZE " + std::to_string(filesize) + "\n";
     if (send(sockfd, request.c_str(), request.size(), 0) < 0) {
         _log_file << "Failed to send file metadata." << std::endl;
         file.close();
         return -1;
     }
 
+    // Send the file content
     char buffer[4096];
     while (file.read(buffer, sizeof(buffer)) || file.gcount() > 0) {
         if (send(sockfd, buffer, file.gcount(), 0) < 0) {
@@ -76,6 +82,15 @@ int RainStormClient::send_rainstorm_file(const std::string& hydfs_src_file, cons
 
     file.close();
     _log_file << "File sent successfully: " << hydfs_dest_filename << std::endl;
+
+    // Receive and print results continuously
+    while (true) {
+        int bytes_read = recv(sockfd, buffer, sizeof(buffer)-1, 0);
+        if (bytes_read <= 0) break;
+        buffer[bytes_read] = '\0';
+        std::cout << buffer;
+    }
+
     return 0;
 }
 

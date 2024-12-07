@@ -4,6 +4,7 @@
 #include <string>
 #include <fstream>
 #include <netinet/in.h> // For sockaddr_in
+#include <iostream>
 
 class RainStormClient {
 private:
@@ -16,7 +17,10 @@ public:
     ~RainStormClient();
 
     void close_connection();
-    int send_rainstorm_file(const std::string& localfilename, const std::string& HyDFSfilename);
+    int send_rainstorm_file(const std::string& hydfs_src_file,
+    const std::string& hydfs_dest_filename,
+    const std::string& pattern,
+    const std::string& signPostType);
 };
 
 #endif // RAINSTORM_CLIENT_H
