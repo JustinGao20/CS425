@@ -140,30 +140,35 @@ void RainStormServer::handle_client(int client_socket) {
 
     // Process the file after successful reception
     // NOTE: Update these functions to handle op1, x1_param, op2, x2_param if needed.
-    auto filteredResults = writeFilteredResultsToFile(full_path, op1, x1_param, op2, x2_param);
-    auto categoryCounts = countCategoriesForSignPostType(full_path, op1, x1_param, op2, x2_param);
+
+    auto filteredResults = filterLinesContainingPattern(full_path, x1_param);
+    writeFilteredResultsToFile(full_path, x1_param);
+    auto categoryCounts = extractObjectIDAndSignTypeFromFile();
+    
+    //writeFilteredResultsToFile(full_path, op1, x1_param, op2, x2_param);
+    //auto categoryCounts = countCategoriesForSignPostType(full_path, op1, x1_param, op2, x2_param);
 
     // Log results to server log
     _log_file << "Filtered Results for op1/op2:\n";
     for (const auto &res : filteredResults) {
-        _log_file << "OBJECTID: " << res.first << ", Sign_Type: " << res.second << "\n";
+        _log_file  << res <<  "\n";
     }
 
     _log_file << "\nCategory counts:\n";
     for (const auto &kv : categoryCounts) {
-        _log_file << "Category: \"" << kv.first << "\" -> " << kv.second << "\n";
+        _log_file << "Object ID: " << kv.first << "Sign Type" << kv.second << "\n";
     }
 
     // Stream results back to the client
     send(client_socket, "FILTERED_RESULTS\n", 17, 0);
     for (const auto& pair : filteredResults) {
-        std::string line = "OBJECTID: " + pair.first + ", Sign_Type: " + pair.second + "\n";
+        std::string line = pair;
         send(client_socket, line.c_str(), line.size(), 0);
     }
 
     send(client_socket, "CATEGORY_COUNTS\n", 16, 0);
     for (const auto& kv : categoryCounts) {
-        std::string line = "Category: \"" + kv.first + "\" -> " + std::to_string(kv.second) + "\n";
+        std::string line = "Object ID: " + kv.first  + "Sign Type"  + kv.second + "\n";
         send(client_socket, line.c_str(), line.size(), 0);
     }
 

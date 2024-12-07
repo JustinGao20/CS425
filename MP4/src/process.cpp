@@ -49,25 +49,39 @@ std::vector<std::string> filterLinesContainingPattern(
 }
 
 // New function: writes filtered results to a file
-std::vector<std::pair<std::string, std::string>> writeFilteredResultsToFile( 
+void writeFilteredResultsToFile( 
     const std::string &filename,
     const std::string &pattern
 ) {
     // Get the filtered lines
     const std::vector<std::string> &filteredLines = filterLinesContainingPattern(filename, pattern);
 
-    std::ofstream outFile("filtered_output.txt");
+    std::ofstream outFile("filtered_output_app1.txt");
     if (!outFile.is_open()) {
-        std::cerr << "Error: cannot open file " << "filtered_output.txt" << " for writing.\n";
-        return {}; // Return empty vector if no file could be opened
+        std::cerr << "Error: cannot open file " << "filtered_output_app1.txt" << " for writing.\n";
+        return; // Return empty vector if no file could be opened
     }
-
-    std::vector<std::pair<std::string, std::string>> objectIDSignTypePairs;
 
     for (const auto &line : filteredLines) {
         // Write full line to the output file
         outFile << line << "\n";
+    }
 
+    outFile.close();
+}
+
+// Extracts (OBJECTID, Sign_Type) pairs from a vector of CSV lines
+std::vector<std::pair<std::string, std::string>> extractObjectIDAndSignTypeFromFile() {
+    std::vector<std::pair<std::string, std::string>> objectIDSignTypePairs;
+
+    std::ifstream inFile("filtered_output_app1.txt");
+    if (!inFile.is_open()) {
+        std::cerr << "Error: cannot open file filtered_output_app1.txt for reading.\n";
+        return objectIDSignTypePairs; // returns empty vector
+    }
+
+    std::string line;
+    while (std::getline(inFile, line)) {
         // Parse the line to extract OBJECTID and Sign_Type
         auto fields = splitCSVLine(line);
 
@@ -82,9 +96,10 @@ std::vector<std::pair<std::string, std::string>> writeFilteredResultsToFile(
         objectIDSignTypePairs.emplace_back(objectID, signType);
     }
 
-    outFile.close();
+    inFile.close();
     return objectIDSignTypePairs;
 }
+
 
 // This function reads from the previously saved filtered file and counts categories
 // based on Sign_Post type.
@@ -114,6 +129,8 @@ std::unordered_map<std::string, int> countCategoriesForSignPostType(
 
     return categoryCounts;
 }
+
+
 
 // int main(int argc, char* argv[]) {
 //     // Example usage:
