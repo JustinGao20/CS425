@@ -65,21 +65,23 @@ void RainStormServer::start() {
 
 void RainStormServer::handle_client(int client_socket) {
     std::string command_line;
-    char buffer[1024];
+    char buffer[4096];
     bool command_received = false;
 
     // Read command line until newline
+    // We'll store all data into command_buffer until we find newline.
+    std::string command_buffer;
     while (!command_received) {
         int bytes_read = read(client_socket, buffer, sizeof(buffer));
         if (bytes_read <= 0) {
             close(client_socket);
             return;
         }
-        command_line.append(buffer, bytes_read);
+        command_buffer.append(buffer, bytes_read);
 
-        size_t newline_pos = command_line.find('\n');
+        size_t newline_pos = command_buffer.find('\n');
         if (newline_pos != std::string::npos) {
-            command_line = command_line.substr(0, newline_pos);
+            command_line = command_buffer.substr(0, newline_pos);
             command_received = true;
         }
     }
@@ -87,51 +89,54 @@ void RainStormServer::handle_client(int client_socket) {
     _log_file << "Received command: " << command_line << std::endl;
 
     // Parse the command
+    // Format: RAINSTORM_FILE <filename> SIZE <filesize> PATTERN "<pattern>" SIGNPOST "<signPostType>"
     std::string filename, pattern, signPostType;
+    size_t filesize = 0;
+
     {
         std::istringstream iss(command_line);
         std::string token;
-        iss >> token; // RAINSTORM_FILE
-        iss >> filename; // filename
+        iss >> token;      // RAINSTORM_FILE
+        iss >> filename;   // filename
+
+        iss >> token; // SIZE
+        iss >> filesize; // filesize
 
         iss >> token; // PATTERN
         std::getline(iss, pattern, '"'); // discard up to quote
-        std::getline(iss, pattern, '"');
+        std::getline(iss, pattern, '"'); // pattern
 
         iss >> token; // SIGNPOST
         std::getline(iss, signPostType, '"'); // discard up to quote
-        std::getline(iss, signPostType, '"');
+        std::getline(iss, signPostType, '"'); // signPostType
     }
 
-    // Receive file content dynamically
+    // After extracting the command line, we might have additional data already read from the socket
+    // after the newline. Extract that leftover initial_data (if any).
+    size_t newline_pos = command_buffer.find('\n');
+    std::string leftover_data;
+    if (newline_pos != std::string::npos && (newline_pos + 1) < command_buffer.size()) {
+        leftover_data = command_buffer.substr(newline_pos + 1);
+    }
+
+    _log_file << "Parsed file: " << filename << ", filesize: " << filesize
+              << ", pattern: " << pattern << ", signPostType: " << signPostType << std::endl;
+
+    // Now receive the file using the known filesize
     std::string full_path = directory + "/" + filename;
-    std::ofstream file(full_path, std::ios::binary);
-    if (!file.is_open()) {
-        _log_file << "Failed to open file for writing: " << full_path << std::endl;
-        send_ack(client_socket, "ERROR");
-        return;
-    }
+    receive_file(client_socket, full_path, filesize, leftover_data);
 
-    _log_file << "Receiving file: " << filename << std::endl;
-    int bytes_read;
-    while ((bytes_read = read(client_socket, buffer, sizeof(buffer))) > 0) {
-        file.write(buffer, bytes_read);
-    }
-    file.close();
-    _log_file << "File received successfully: " << full_path << std::endl;
-
-    // Process the file
+    // Process the file after successful reception
     auto filteredResults = writeFilteredResultsToFile(full_path, pattern);
     auto categoryCounts = countCategoriesForSignPostType(signPostType);
 
-    // 1) Use the filterLinesContainingPattern function
+    // Print results to stdout
     std::cout << "Filtered Results (OBJECTID, Sign_Type) containing pattern \"" 
               << pattern << "\":\n";
     for (const auto &res : filteredResults) {
         std::cout << "OBJECTID: " << res.first << ", Sign_Type: " << res.second << "\n";
     }
 
-    // 2) Use the countCategoriesForSignPostType function
     std::cout << "\nCategory counts for Sign_Post = \"" << signPostType << "\":\n";
     for (const auto &kv : categoryCounts) {
         std::cout << "Category: \"" << kv.first << "\" -> " << kv.second << "\n";
@@ -166,8 +171,18 @@ void RainStormServer::receive_file(int client_socket, const std::string& filenam
 
     // If we have leftover data from the command reading phase, write it first
     if (!initial_data.empty()) {
-        file.write(initial_data.data(), initial_data.size());
-        total_received += initial_data.size();
+        size_t to_write = std::min((size_t)initial_data.size(), filesize);
+        file.write(initial_data.data(), to_write);
+        total_received += to_write;
+
+        // If leftover_data exceeds filesize, we've read more than needed
+        // This is unusual but let's just ignore the extra
+        if (total_received >= filesize) {
+            file.close();
+            send_ack(client_socket, "FILE_RECEIVED");
+            _log_file << "File received and saved: " << filename << std::endl;
+            return;
+        }
     }
 
     char buffer[4096];
@@ -175,14 +190,15 @@ void RainStormServer::receive_file(int client_socket, const std::string& filenam
     while (total_received < filesize) {
         int bytes_received = read(client_socket, buffer, sizeof(buffer));
         if (bytes_received <= 0) {
-            _log_file << "Error receiving file content." << std::endl;
+            _log_file << "Error receiving file content. Expected more bytes." << std::endl;
             file.close();
             send_ack(client_socket, "ERROR");
             return;
         }
 
-        file.write(buffer, bytes_received);
-        total_received += bytes_received;
+        size_t to_write = std::min((size_t)bytes_received, filesize - total_received);
+        file.write(buffer, to_write);
+        total_received += to_write;
     }
 
     file.close();
