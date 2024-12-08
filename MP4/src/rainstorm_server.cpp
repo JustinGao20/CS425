@@ -145,6 +145,7 @@ void RainStormServer::handle_client(int client_socket) {
     }
 
     std::string line;
+    std::unordered_map<std::string, int> categoryCounts;
     while (std::getline(file, line)) {
         if (op1 == "filter.exe") {
             auto filteredResults = filterLinesContainingPattern(line, x1_param);
@@ -170,7 +171,6 @@ void RainStormServer::handle_client(int client_socket) {
                 auto results_to_send = "WORKER: " + node_id + " MATCHED_RESULTS: " + matchedResults + "\n";
                 send(client_socket, results_to_send.c_str(), results_to_send.size(), 0);
                 if (op2 == "count.exe") {
-                    std::unordered_map<std::string, int> categoryCounts;
                     auto category = getCategoryFromLine(line);
                     categoryCounts[category]++;
                     std::string countResults;
