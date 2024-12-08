@@ -52,7 +52,8 @@ int RainStormClient::send_rainstorm_file(
     const std::string& op1, 
     const std::string& x1_param, 
     const std::string& op2, 
-    const std::string& x2_param)
+    const std::string& x2_param,
+    std::unordered_map<std::string, std::unordered_map<std::string, int>>& globalCategoryCounts)
 {
     if (sockfd < 0) {
         _log_file << "No connection to server." << std::endl;
@@ -95,8 +96,6 @@ int RainStormClient::send_rainstorm_file(
 
     file.close();
     _log_file << "File sent successfully: " << hydfs_dest_filename << std::endl;
-
-    std::unordered_map<std::string, int> globalCategoryCounts;
 
     // Receive and process results
     while (true) {
@@ -141,12 +140,11 @@ int RainStormClient::send_rainstorm_file(
                     counts_str.erase(counts_str.begin());
                 }
 
-                // Accumulate category counts with worker ID
-                std::cout << "Worker ID: " << worker_id << " - Processing COUNT_RESULTS..." << std::endl;
+                // Clear previous category counts for this worker
+                globalCategoryCounts[worker_id].clear();
 
                 size_t pos = 0;
                 while (pos < counts_str.size()) {
-                    // Extract category name up to ':'
                     size_t colon_pos = counts_str.find(':', pos);
                     if (colon_pos == std::string::npos) break; // Malformed line
 
@@ -159,16 +157,15 @@ int RainStormClient::send_rainstorm_file(
                         ++num_end;
                     }
 
-                    if (num_end == num_start) break; // No valid number found
+                    if (num_end == num_start) break;
 
                     int count = std::stoi(counts_str.substr(num_start, num_end - num_start));
-                    
-                    // Print or accumulate worker-specific category counts
-                    std::cout << "  Worker " << worker_id << " - Category: " << category 
-                            << " -> Count: " << count << std::endl;
 
-                    // Accumulate counts in a map (optional global map)
-                    globalCategoryCounts[category] += count;
+                    // Set the count (overwrite previous values)
+                    globalCategoryCounts[worker_id][category] = count;
+
+                    std::cout << "  Worker " << worker_id << " - Category: " << category
+                            << " -> Count: " << count << std::endl;
 
                     // Move to the next segment
                     pos = num_end;
@@ -177,14 +174,6 @@ int RainStormClient::send_rainstorm_file(
             } else {
                 std::cout << line << std::endl;
             }
-        }
-    }
-
-    // After finishing all reads, print aggregated category counts
-    if (!globalCategoryCounts.empty()) {
-        std::cout << "Global Category Counts:" << std::endl;
-        for (const auto &kv : globalCategoryCounts) {
-            std::cout << kv.first << ": " << kv.second << std::endl;
         }
     }
     return 0;

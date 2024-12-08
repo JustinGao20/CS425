@@ -18,6 +18,8 @@ private:
     int numPartitions;  // Fixed number of partitions
 
 public:
+    // Global shared category counts
+    std::unordered_map<std::string, std::unordered_map<std::string, int>> globalCategoryCounts;
     // Constructor
     LeaderServer(std::ofstream& log, int num_tasks);
 

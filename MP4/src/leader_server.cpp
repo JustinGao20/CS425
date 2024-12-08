@@ -6,8 +6,13 @@
 #include <filesystem>
 #include <vector>
 #include <algorithm>
+#include <thread>
+#include <mutex>
+#include <unordered_map>
 
 namespace fs = std::filesystem;
+
+
 
 // Constructor for LeaderServer
 LeaderServer::LeaderServer(std::ofstream& log, int num_tasks)
@@ -130,7 +135,6 @@ void LeaderServer::handle_failure(const std::string& failed_worker) {
     log_file << "Worker " << failed_worker << " failed. Rescheduling tasks." << std::endl;
 }
 
-// Function to assign partitions to workers
 void LeaderServer::assignWorks(const std::string& src_file, 
                                const std::string& dest_file, 
                                const std::string& op1, 
@@ -157,28 +161,57 @@ void LeaderServer::assignWorks(const std::string& src_file,
         return;
     }
 
+    // Lambda function to run tasks in parallel
+    auto task = [&](const std::string& partition, const std::string& worker, int port, int workerIndex) {
+        // Create a log file for the client
+        std::ofstream client_log_file("rainstorm_client_" + std::to_string(workerIndex) + ".log", std::ios::app);
+
+        // Initialize the client
+        RainStormClient client(worker, port, client_log_file);
+
+        // Send the task to the worker
+        int result = client.send_rainstorm_file(partition, dest_file, op1, x1_param, op2, x2_param, globalCategoryCounts);
+
+        if (result == 0) {
+            log_file << "Worker " << worker << " completed task for partition: " 
+                     << partition << std::endl;
+        } else {
+            log_file << "Error: Worker " << worker << " failed to process partition: " 
+                     << partition << std::endl;
+        }
+    };
+
+    // Vector to hold threads
+    std::vector<std::thread> threads;
+
     // Assign partitions to workers in a round-robin manner
     int workerIndex = 0;
     for (const auto& partition : partitionFiles) {
         const std::string& worker = workers[workerIndex].first;
         int port = 8090 + workers[workerIndex].second;
 
-        // Create a log file for the client
-        std::ofstream client_log_file("rainstorm_client_" + std::to_string(workerIndex) + ".log", std::ios::app);
-
-        // Initialize the client and send the task with all parameters
-        RainStormClient client(worker, port, client_log_file);
-
-        // Send the partition file and parameters to the worker
-        client.send_rainstorm_file(partition, dest_file, op1, x1_param, op2, x2_param);
-
-        // Log the assignment
-        log_file << "Assigned partition: " << partition 
-                  << " to worker: " << worker << ":" << port << std::endl;
+        // Start a new thread for each task
+        threads.emplace_back(task, partition, worker, port, workerIndex);
 
         // Move to the next worker (round-robin)
         workerIndex = (workerIndex + 1) % workers.size();
     }
 
-    log_file << "All partitions assigned successfully." << std::endl;
+    // Wait for all threads to finish
+    for (auto& t : threads) {
+        if (t.joinable()) {
+            t.join();
+        }
+    }
+
+    std::cout << "All partitions processed successfully." << std::endl;
+
+    // Print the final global category counts
+    std::cout << "\nGlobal Category Counts:\n";
+    for (const auto& [worker, categories] : globalCategoryCounts) {
+        std::cout << "Worker: " << worker << std::endl;
+        for (const auto& [category, count] : categories) {
+            std::cout << "  Category: " << category << " -> Count: " << count << std::endl;
+        }
+    }
 }

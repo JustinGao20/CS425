@@ -5,6 +5,7 @@
 #include <fstream>
 #include <netinet/in.h> // For sockaddr_in
 #include <iostream>
+#include <unordered_map>
 
 class RainStormClient {
 private:
@@ -23,7 +24,8 @@ public:
         const std::string& op1, 
         const std::string& x1_param, 
         const std::string& op2, 
-        const std::string& x2_param);
+        const std::string& x2_param,
+        std::unordered_map<std::string, std::unordered_map<std::string, int>>& globalCategoryCounts);
 };
 
 #endif // RAINSTORM_CLIENT_H
