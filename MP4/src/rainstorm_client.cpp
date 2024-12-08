@@ -1,4 +1,5 @@
 #include "rainstorm_client.h"
+#include <sstream>  
 #include <unistd.h>
 #include <arpa/inet.h>
 #include <cstring>
@@ -95,12 +96,40 @@ int RainStormClient::send_rainstorm_file(
     _log_file << "File sent successfully: " << hydfs_dest_filename << std::endl;
 
     // Receive and print results continuously
+    // After file is sent
     while (true) {
+        char buffer[4096];
         int bytes_read = recv(sockfd, buffer, sizeof(buffer) - 1, 0);
         if (bytes_read <= 0) break;  // End of data
         buffer[bytes_read] = '\0';
-        std::cout << buffer;
+
+        // Convert the received chunk into a string for processing line by line
+        std::string received_data(buffer);
+
+        // Process the data line by line
+        std::istringstream iss(received_data);
+        std::string line;
+        while (std::getline(iss, line)) {
+            if (line.rfind("FILTERED_RESULTS:", 0) == 0) {
+                // This line should be written to the intermediate results file
+                std::ofstream intermediate_file("intermediate_results.txt", std::ios::app);
+                if (intermediate_file.is_open()) {
+                    intermediate_file << line << "\n";
+                    intermediate_file.close();
+                } else {
+                    _log_file << "Failed to open intermediate results file." << std::endl;
+                }
+            } else if (line.rfind("SELECT_RESULTS:", 0) == 0) {
+                // Print this line to the console
+                std::cout << line << std::endl;
+            } else {
+                // If there are any other lines, handle them as needed
+                // For now, just print them out
+                std::cout << line << std::endl;
+            }
+        }
     }
+
 
     return 0;
 }
