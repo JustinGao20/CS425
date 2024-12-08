@@ -175,10 +175,9 @@ void RainStormServer::handle_client(int client_socket) {
                     categoryCounts[category]++;
                     std::string countResults;
                     for (auto &kv : categoryCounts) {
-                        // Each line might look like: "CategoryName:Count"
-                        countResults += kv.first + ":" + std::to_string(kv.second) + "\n";
+                        countResults += kv.first + ":" + std::to_string(kv.second);
                     }
-                    auto results2_to_send = "WORKER: " + node_id + " COUNT_RESULTS:\n" + countResults;
+                    auto results2_to_send = "WORKER: " + node_id + " COUNT_RESULTS: " + countResults + "\n";
                     send(client_socket, results2_to_send.c_str(), results2_to_send.size(), 0);
                 } else {
                     send(client_socket, "INVALID\n", 8, 0);
