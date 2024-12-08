@@ -96,13 +96,12 @@ int RainStormClient::send_rainstorm_file(
     file.close();
     _log_file << "File sent successfully: " << hydfs_dest_filename << std::endl;
 
-    // We'll store category counts globally or locally here
     std::unordered_map<std::string, int> globalCategoryCounts;
 
     // Receive and process results
     while (true) {
         int bytes_read = recv(sockfd, buffer, sizeof(buffer) - 1, 0);
-        if (bytes_read <= 0) break;  // No more data
+        if (bytes_read <= 0) break;
         buffer[bytes_read] = '\0';
 
         std::string received_data(buffer);
@@ -110,9 +109,8 @@ int RainStormClient::send_rainstorm_file(
         std::string line;
 
         while (std::getline(iss, line)) {
-            if (line.rfind("FILTERED_RESULTS:", 0) == 0 ||
-                line.rfind("MATCHED_RESULTS:", 0) == 0) {
-                // Write to intermediate results file
+            if (line.find("FILTERED_RESULTS:") != std::string::npos ||
+                line.find("MATCHED_RESULTS:") != std::string::npos) {
                 std::ofstream intermediate_file("intermediate_results.txt", std::ios::app);
                 if (intermediate_file.is_open()) {
                     intermediate_file << line << "\n";
@@ -120,60 +118,69 @@ int RainStormClient::send_rainstorm_file(
                 } else {
                     _log_file << "Failed to open intermediate results file." << std::endl;
                 }
-            } else if (line.rfind("SELECT_RESULTS:", 0) == 0) {
+            } else if (line.find("SELECT_RESULTS:") == 0) {
                 // Print this line to stdout
                 std::cout << line << std::endl;
-            } else if (line.rfind("COUNT_RESULTS:", 0) == 0) {
-                // Parse and accumulate category counts
-                // Format assumption: COUNT_RESULTS: CategoryA:10CategoryB:5...
-                std::string counts_str = line.substr(strlen("COUNT_RESULTS:"));
-                // Trim leading spaces if any
+            } else if (line.find("COUNT_RESULTS:") != std::string::npos) {
+                // Parse the worker ID first
+                size_t worker_pos = line.find("WORKER:");
+                std::string worker_id = "UNKNOWN";
+
+                if (worker_pos != std::string::npos) {
+                    size_t id_start = worker_pos + strlen("WORKER: ");
+                    size_t id_end = line.find(' ', id_start); // Worker ID ends at the next space
+                    if (id_end != std::string::npos) {
+                        worker_id = line.substr(id_start, id_end - id_start);
+                    }
+                }
+
+                // Extract category counts after "COUNT_RESULTS:"
+                size_t counts_start = line.find("COUNT_RESULTS:") + strlen("COUNT_RESULTS:");
+                std::string counts_str = line.substr(counts_start);
                 while (!counts_str.empty() && std::isspace((unsigned char)counts_str.front())) {
                     counts_str.erase(counts_str.begin());
                 }
 
-                // Parse format: CategoryName:CountCategory2:Count2...
-                // We'll parse by detecting patterns "Name:Digits"
+                // Accumulate category counts with worker ID
+                std::cout << "Worker ID: " << worker_id << " - Processing COUNT_RESULTS..." << std::endl;
+
                 size_t pos = 0;
                 while (pos < counts_str.size()) {
                     // Extract category name up to ':'
                     size_t colon_pos = counts_str.find(':', pos);
-                    if (colon_pos == std::string::npos) {
-                        break; // Malformed line
-                    }
+                    if (colon_pos == std::string::npos) break; // Malformed line
 
                     std::string category = counts_str.substr(pos, colon_pos - pos);
 
-                    // category might have trailing non-letters, let's trust the server or ensure category is cleaned
-                    // Move colon_pos + 1 to start reading the number
+                    // Move to the number (after ':')
                     size_t num_start = colon_pos + 1;
-                    // Find where number ends (stop at first non-digit or end of string)
                     size_t num_end = num_start;
                     while (num_end < counts_str.size() && std::isdigit((unsigned char)counts_str[num_end])) {
-                        num_end++;
+                        ++num_end;
                     }
 
-                    if (num_end == num_start) {
-                        // No digits found, malformed
-                        break;
-                    }
+                    if (num_end == num_start) break; // No valid number found
 
                     int count = std::stoi(counts_str.substr(num_start, num_end - num_start));
+                    
+                    // Print or accumulate worker-specific category counts
+                    std::cout << "  Worker " << worker_id << " - Category: " << category 
+                            << " -> Count: " << count << std::endl;
+
+                    // Accumulate counts in a map (optional global map)
                     globalCategoryCounts[category] += count;
 
-                    // Move pos to the next segment
+                    // Move to the next segment
                     pos = num_end;
+                    while (pos < counts_str.size() && std::isspace((unsigned char)counts_str[pos])) ++pos;
                 }
-
             } else {
-                // Other lines: print them out or handle as needed
                 std::cout << line << std::endl;
             }
         }
     }
 
     // After finishing all reads, print aggregated category counts
-    // if op2 == "count.exe" scenario or whenever you choose to finalize
     if (!globalCategoryCounts.empty()) {
         std::cout << "Global Category Counts:" << std::endl;
         for (const auto &kv : globalCategoryCounts) {
