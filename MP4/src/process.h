@@ -76,7 +76,7 @@ static const size_t GlobalID         = 19;
 // }
 
 
-//For Application One, it needs to operations. op1: filters a line based on the pattern, op2: selects the two columns 
+// For Application One, it needs to operations. op1: filters a line based on the pattern, op2: selects the two columns 
 // Filters the given CSV file for lines containing 'pattern'.
 // Returns a vector of (OBJECTID, Sign_Type) pairs.
 // op1
@@ -85,17 +85,20 @@ std::string filterLinesContainingPattern(
     const std::string &pattern
 );
 
-void writeFilteredResultsToFile(const std::string &line);
+// void writeFilteredResultsToFile(const std::string &line);
 
 // op2
 std::pair<std::string, std::string> extractObjectIDAndSignTypeFromLine(const std::string &line);
 
 
-//op2
+//For Application Two, it needs to operations. op1: filters the Traffic Signs, op2: Do the counts
 // Counts the occurrences of each category among signs that have Sign_Post == signPostType.
+//op1
+std::string filterTrafficSignBySignPostType(const std::string &line,const std::string &signPostType);
+
 // Returns a map of Category -> Count.
-std::unordered_map<std::string, int> countCategoriesForSignPostType(
-    const std::string &signPostType
-);
+//op2
+std::string getCategoryFromLine(const std::string &line);
+
 
 #endif // PROCESS_H

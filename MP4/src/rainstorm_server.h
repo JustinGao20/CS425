@@ -22,13 +22,13 @@ private:
     void receive_file(int client_socket, const std::string& filename, size_t filesize, const std::string& initial_data);
     void send_ack(int client_socket, const std::string& message);
 
-    int node_id;
     int server_fd;
     struct sockaddr_in address;
     int addrlen = sizeof(address);
     int port;
     std::ofstream& _log_file;  // This member should come before 'directory' in the declaration
     std::string directory;
+    std::string node_id;
     std::mutex file_mutex;
 };
 

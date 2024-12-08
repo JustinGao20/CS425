@@ -35,21 +35,21 @@ std::string filterLinesContainingPattern(
     }
 }
 
-void writeFilteredResultsToFile(const std::string &line) {
-    std::ofstream outFile("filtered_output_app1.log");
-    if (line.empty()) {
-        // If the line is empty, do nothing and just return
-        return;
-    }
-    if (!outFile.is_open()) {
-        std::cerr << "Error: cannot open file filtered_output_app1.txt for writing.\n";
-    }
+// void writeFilteredResultsToFile(const std::string &line) {
+//     std::ofstream outFile("filtered_output_app1.log");
+//     if (line.empty()) {
+//         // If the line is empty, do nothing and just return
+//         return;
+//     }
+//     if (!outFile.is_open()) {
+//         std::cerr << "Error: cannot open file filtered_output_app1.txt for writing.\n";
+//     }
 
-    // Write the single line to the output file
-    outFile << line << "\n";
+//     // Write the single line to the output file
+//     outFile << line << "\n";
 
-    outFile.close();
-}
+//     outFile.close();
+// }
 
 // Extracts (OBJECTID, Sign_Type) pairs from a vector of CSV lines
 std::pair<std::string, std::string> extractObjectIDAndSignTypeFromLine(const std::string &line) {
@@ -64,31 +64,96 @@ std::pair<std::string, std::string> extractObjectIDAndSignTypeFromLine(const std
 }
 
 
-// This function reads from the previously saved filtered file and counts categories
-// based on Sign_Post type.
-std::unordered_map<std::string, int> countCategoriesForSignPostType(
-    const std::string &signPostType
-) {
-    std::unordered_map<std::string, int> categoryCounts;
+std::string filterTrafficSignBySignPostType(const std::string &line,const std::string &signPostType) {
+    // Parse the line
+    auto fields = splitCSVLine(line);
 
-    std::ifstream file("filtered_output.txt");
-    if (!file.is_open()) {
-        std::cerr << "Error: cannot open filtered file " << "filtered_output.txt" << "\n";
-        return categoryCounts;
+    // Ensure we have enough fields at least up to Sign_Post
+    if (fields.size() <= Sign_Post) {
+        fields.resize(Sign_Post + 1, "");
     }
 
-    std::string line;
+    const std::string &signPostVal = fields[Sign_Post];
 
-    // Need at least up to Category = 8
-    while (std::getline(file, line)) {
-        auto fields = splitCSVLine(line);
-        const std::string &signPost = fields[Sign_Post];
-        const std::string &category = fields[Category];
-
-        if (signPost == signPostType) {
-            categoryCounts[category]++;
-        }
+    // Exact match with signPostType
+    if (signPostVal == signPostType) 
+    {
+        return line;
     }
-
-    return categoryCounts;
+    else 
+    {
+        return "";
+    }
 }
+
+std::string getCategoryFromLine(const std::string &line) {
+    auto fields = splitCSVLine(line);
+
+    // Ensure we have enough fields for Category
+    if (fields.size() <= Category) {
+        fields.resize(Category + 1, "");
+    }
+
+    const std::string &category = fields[Category];
+    return category;
+}
+
+// Reads from filtered_output.txt and counts categories.
+// Treat missing data as empty string, and a single space ' ' as distinct key.
+// std::unordered_map<std::string, int> countCategoriesFromFile() {
+//     std::unordered_map<std::string, int> categoryCounts;
+//     std::ifstream file("filtered_output.txt");
+//     if (!file.is_open()) {
+//         std::cerr << "Error: cannot open filtered_output.txt for reading.\n";
+//         return categoryCounts;
+//     }
+
+//     std::string line;
+//     while (std::getline(file, line)) {
+//         auto fields = splitCSVLine(line);
+
+//         // Ensure we have enough fields for Category
+//         if (fields.size() <= Category) {
+//             fields.resize(Category + 1, "");
+//         }
+
+//         const std::string &category = fields[Category];
+
+//         // Since we do not trim fields, "" remains "" and " " remains " ".
+//         // No special handling is needed for them to remain distinct keys.
+
+//         categoryCounts[category]++;
+//     }
+
+//     file.close();
+//     return categoryCounts;
+// }
+
+
+// int main() {
+//     std::string filename = "../dataset/Traffic_Signs.txt";
+//     std::string pattern = "Champaign"; // pattern to search for in the lines
+
+//     // Just use the writeFilteredResultsToFile to filter and write the results
+//     std::ifstream file(filename);
+//     if (!file.is_open()) {
+//         std::cerr << "Error: cannot open file " << filename << "\n";
+//     }
+
+//     std::string line;
+//     int count = 0;
+
+//     while (std::getline(file, line)) {
+//         auto filteredResults = filterLinesContainingPattern(line, pattern);
+//         if (!filteredResults.empty()) {
+//         // If the line is empty, do nothing and just return
+//             count++;
+//         } else {
+//             count = count;
+//         }
+//     }
+
+//     std::cout << count << std::endl;
+
+//     return 0;
+// }
