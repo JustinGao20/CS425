@@ -171,7 +171,7 @@ void RainStormServer::handle_client(int client_socket) {
                 auto results_to_send = "WORKER: " + node_id + " MATCHED_RESULTS: " + matchedResults + "\n";
                 send(client_socket, results_to_send.c_str(), results_to_send.size(), 0);
                 if (op2 == "count.exe") {
-                    auto category = getCategoryFromLine(line);
+                    auto category = getCategoryFromLine(matchedResults);
                     categoryCounts[category]++;
                     std::string countResults;
                     for (auto &kv : categoryCounts) {

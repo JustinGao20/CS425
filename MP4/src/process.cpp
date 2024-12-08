@@ -133,27 +133,51 @@ std::string getCategoryFromLine(const std::string &line) {
 // int main() {
 //     std::string filename = "../dataset/Traffic_Signs.txt";
 //     std::string pattern = "Champaign"; // pattern to search for in the lines
+//     // Ensure x1_param is set to something valid, for example:
+//     std::string x1_param = "Punched Telespar";  // or another signPostType that you want to filter by
 
-//     // Just use the writeFilteredResultsToFile to filter and write the results
 //     std::ifstream file(filename);
 //     if (!file.is_open()) {
 //         std::cerr << "Error: cannot open file " << filename << "\n";
+//         return 1;
 //     }
 
 //     std::string line;
 //     int count = 0;
+//     std::unordered_map<std::string, int> categoryCounts;
+    
+//     // while (std::getline(file, line)) {
+//     //     auto filteredResults = filterLinesContainingPattern(line, pattern);
+//     //     if (!filteredResults.empty()) {
+//     //     // If the line is empty, do nothing and just return
+//     //         count++;
+//     //     } else {
+//     //         count = count;
+//     //     }
+//     // }
 
+
+//     // Process each line, filter by signPostType and get the category
 //     while (std::getline(file, line)) {
-//         auto filteredResults = filterLinesContainingPattern(line, pattern);
-//         if (!filteredResults.empty()) {
-//         // If the line is empty, do nothing and just return
+//         auto matchedResults = filterTrafficSignBySignPostType(line, x1_param);
+//         if (!matchedResults.empty()) {
 //             count++;
-//         } else {
-//             count = count;
+//             // Extract category from the matched line
+//             auto category = getCategoryFromLine(matchedResults);
+//             categoryCounts[category]++;
 //         }
 //     }
 
-//     std::cout << count << std::endl;
+//     file.close();
+
+//     // Print the total number of matched lines
+//     std::cout << "Number of matched lines: " << count << std::endl;
+
+//     // Print all category results
+//     std::cout << "Category Results:\n";
+//     for (const auto &kv : categoryCounts) {
+//         std::cout << "Category: \"" << kv.first << "\" -> " << kv.second << "\n";
+//     }
 
 //     return 0;
 // }
