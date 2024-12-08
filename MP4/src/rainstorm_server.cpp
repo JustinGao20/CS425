@@ -6,8 +6,8 @@
 #include <sys/types.h>
 #include "process.h"
 
-RainStormServer::RainStormServer(int port, const std::string& directory, std::ofstream& log_file)
-    : port(port), _log_file(log_file), directory(directory) {
+RainStormServer::RainStormServer(int port, const std::string& directory, std::ofstream& log_file, int node_id)
+    : port(port), _log_file(log_file), directory(directory), node_id(node_id) {
     // Check if the directory exists
     struct stat st;
     if (stat(directory.c_str(), &st) != 0) {
@@ -150,26 +150,43 @@ void RainStormServer::handle_client(int client_socket) {
             auto filteredResults = filterLinesContainingPattern(line, x1_param);
             // Stream results back to the client
             if (!filteredResults.empty()) {
-                auto results_to_send = "FILTERED_RESULTS: " + filteredResults + "\n";
+                auto results_to_send = "WORKER: " + node_id + " FILTERED_RESULTS: " + filteredResults + "\n";
                 send(client_socket, results_to_send.c_str(), results_to_send.size(), 0);
                 writeFilteredResultsToFile(filteredResults);
+
                 if (op2 == "extract.exe") {
                     auto selectResults = extractObjectIDAndSignTypeFromLine(filteredResults);
                     if (selectResults.first.empty() && selectResults.second.empty()) {
                         continue;
                     }
-                    auto results2_to_send = "SELECT_RESULTS: Object ID: " + selectResults.first + " Sign Type: " + selectResults.second + "\n";
+                    auto results2_to_send = "WORKER: " + node_id + " SELECT_RESULTS: Object ID: " + selectResults.first + " Sign Type: " + selectResults.second + "\n";
                     send(client_socket, results2_to_send.c_str(), results2_to_send.size(), 0);
                 } else if (op2 == "") {
                     //
                 } else {
-                    //
+                    send(client_socket, "INVALID\n", 8, 0);
                 }
             }
-        } else if (op1 == ""){
+        } else if (op1 == "match.exe"){
+            // auto matchedResults = ;
+            // Stream results back to the client
+            if (!matchedResults.empty()) {
+                auto results_to_send = "WORKER: " + node_id + " MATCHED_RESULTS: " + matchedResults + "\n";
+                send(client_socket, results_to_send.c_str(), results_to_send.size(), 0);
+                // writeFilteredResultsToFile(matchedResults);
+
+                if (op2 == "count.exe") {
+                    // auto countResults = 
+                    auto results2_to_send = "WORKER: " + node_id + " COUNT_RESULTS: " + countResults + "\n";;
+                    send(client_socket, results2_to_send.c_str(), results2_to_send.size(), 0);
+                } else if (op2 == "") {
                     //
+                } else {
+                    send(client_socket, "INVALID\n", 8, 0);
+                }
+            }
         } else {
-            send(client_socket, "DONE\n", 5, 0);
+            send(client_socket, "INVALID\n", 8, 0);
         }
     }
     

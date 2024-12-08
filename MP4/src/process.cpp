@@ -92,35 +92,3 @@ std::unordered_map<std::string, int> countCategoriesForSignPostType(
 
     return categoryCounts;
 }
-
-
-
-// int main(int argc, char* argv[]) {
-//     // Example usage:
-//     // Suppose you have a partition file named "partition1.txt"
-//     // and you want to:
-//     // 1) Filter lines containing the pattern "Mast Arm"
-//     // 2) Count categories for signs having "Punched Telespar" as Sign_Post
-//     // 3) Also run the combined process in one go
-
-//     std::string filename = "../dataset/Traffic_Signs.txt";
-//     std::string pattern = "Punched Telespar";            // pattern to search for in the lines
-//     std::string signPostType = "Punched Telespar"; // Sign_Post type to filter categories
-
-//     // 1) Use the filterLinesContainingPattern function
-//     auto filteredResults = writeFilteredResultsToFile(filename, pattern);
-//     std::cout << "Filtered Results (OBJECTID, Sign_Type) containing pattern \"" 
-//               << pattern << "\":\n";
-//     for (const auto &res : filteredResults) {
-//         std::cout << "OBJECTID: " << res.first << ", Sign_Type: " << res.second << "\n";
-//     }
-
-//     // 2) Use the countCategoriesForSignPostType function
-//     auto categoryCounts = countCategoriesForSignPostType(signPostType);
-//     std::cout << "\nCategory counts for Sign_Post = \"" << signPostType << "\":\n";
-//     for (const auto &kv : categoryCounts) {
-//         std::cout << "Category: \"" << kv.first << "\" -> " << kv.second << "\n";
-//     }
-
-//     return 0;
-// }

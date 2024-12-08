@@ -253,7 +253,7 @@ int main(int argc, char* argv[]) {
     listener_thread.detach();
 
     std::ofstream log_file("rainstorm_server.log", std::ios::app);
-    RainStormServer server(8090 + node_id, "RainStormFiles", log_file);
+    RainStormServer server(8090 + node_id, "RainStormFiles", log_file, node_id);
 
     // Start the server in a separate thread
     std::thread server_thread([&server]() {
