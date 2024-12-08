@@ -6,3 +6,4 @@ node
 *.log
 HyDFS/*
 RainStormFiles/*
+Traffic_Signs.txt/*

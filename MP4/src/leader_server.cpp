@@ -208,24 +208,26 @@ void LeaderServer::assignWorks(const std::string& src_file,
 
     // Print the final global category counts
 
-    std::cout << "\nGlobal Category Counts:\n";
+    if (!globalCategoryCounts.empty()) {
+        std::cout << "\nGlobal Category Counts:\n";
 
-    // Map to store total counts for each category
-    std::unordered_map<std::string, int> totalCategoryCounts;
+        // Map to store total counts for each category
+        std::unordered_map<std::string, int> totalCategoryCounts;
 
-    for (const auto& [worker, categories] : globalCategoryCounts) {
-        std::cout << "Worker: " << worker << std::endl;
-        for (const auto& [category, count] : categories) {
-            std::cout << "  Category: " << category << " -> Count: " << count << std::endl;
+        for (const auto& [worker, categories] : globalCategoryCounts) {
+            std::cout << "Worker: " << worker << std::endl;
+            for (const auto& [category, count] : categories) {
+                std::cout << "  Category: " << category << " -> Count: " << count << std::endl;
 
-            // Aggregate counts into the total map
-            totalCategoryCounts[category] += count;
+                // Aggregate counts into the total map
+                totalCategoryCounts[category] += count;
+            }
         }
-    }
 
-    // Output total counts for each category
-    std::cout << "\nTotal Category Counts:\n";
-    for (const auto& [category, total_count] : totalCategoryCounts) {
-        std::cout << "  Category: " << category << " -> Total Count: " << total_count << std::endl;
+        // Output total counts for each category
+        std::cout << "\nTotal Category Counts:\n";
+        for (const auto& [category, total_count] : totalCategoryCounts) {
+            std::cout << "  Category: " << category << " -> Total Count: " << total_count << std::endl;
+        }
     }
 }
