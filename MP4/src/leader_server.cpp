@@ -207,11 +207,25 @@ void LeaderServer::assignWorks(const std::string& src_file,
     std::cout << "All partitions processed successfully." << std::endl;
 
     // Print the final global category counts
+
     std::cout << "\nGlobal Category Counts:\n";
+
+    // Map to store total counts for each category
+    std::unordered_map<std::string, int> totalCategoryCounts;
+
     for (const auto& [worker, categories] : globalCategoryCounts) {
         std::cout << "Worker: " << worker << std::endl;
         for (const auto& [category, count] : categories) {
             std::cout << "  Category: " << category << " -> Count: " << count << std::endl;
+
+            // Aggregate counts into the total map
+            totalCategoryCounts[category] += count;
         }
+    }
+
+    // Output total counts for each category
+    std::cout << "\nTotal Category Counts:\n";
+    for (const auto& [category, total_count] : totalCategoryCounts) {
+        std::cout << "  Category: " << category << " -> Total Count: " << total_count << std::endl;
     }
 }
