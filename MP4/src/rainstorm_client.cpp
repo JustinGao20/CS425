@@ -6,6 +6,7 @@
 #include <fstream>
 #include <iostream>
 #include "addr_util.h"
+#include <unordered_map>
 
 RainStormClient::RainStormClient(const std::string& hostname, int port, std::ofstream& log_file)
     : _log_file(log_file) {
@@ -95,23 +96,23 @@ int RainStormClient::send_rainstorm_file(
     file.close();
     _log_file << "File sent successfully: " << hydfs_dest_filename << std::endl;
 
-    // Receive and print results continuously
-    // After file is sent
+    // We'll store category counts globally or locally here
+    std::unordered_map<std::string, int> globalCategoryCounts;
+
+    // Receive and process results
     while (true) {
-        char buffer[4096];
         int bytes_read = recv(sockfd, buffer, sizeof(buffer) - 1, 0);
-        if (bytes_read <= 0) break;  // End of data
+        if (bytes_read <= 0) break;  // No more data
         buffer[bytes_read] = '\0';
 
-        // Convert the received chunk into a string for processing line by line
         std::string received_data(buffer);
-
-        // Process the data line by line
         std::istringstream iss(received_data);
         std::string line;
+
         while (std::getline(iss, line)) {
-            if (line.rfind("FILTERED_RESULTS:", 0) == 0) {
-                // This line should be written to the intermediate results file
+            if (line.rfind("FILTERED_RESULTS:", 0) == 0 ||
+                line.rfind("MATCHED_RESULTS:", 0) == 0) {
+                // Write to intermediate results file
                 std::ofstream intermediate_file("intermediate_results.txt", std::ios::app);
                 if (intermediate_file.is_open()) {
                     intermediate_file << line << "\n";
@@ -120,17 +121,65 @@ int RainStormClient::send_rainstorm_file(
                     _log_file << "Failed to open intermediate results file." << std::endl;
                 }
             } else if (line.rfind("SELECT_RESULTS:", 0) == 0) {
-                // Print this line to the console
+                // Print this line to stdout
                 std::cout << line << std::endl;
+            } else if (line.rfind("COUNT_RESULTS:", 0) == 0) {
+                // Parse and accumulate category counts
+                // Format assumption: COUNT_RESULTS: CategoryA:10CategoryB:5...
+                std::string counts_str = line.substr(strlen("COUNT_RESULTS:"));
+                // Trim leading spaces if any
+                while (!counts_str.empty() && std::isspace((unsigned char)counts_str.front())) {
+                    counts_str.erase(counts_str.begin());
+                }
+
+                // Parse format: CategoryName:CountCategory2:Count2...
+                // We'll parse by detecting patterns "Name:Digits"
+                size_t pos = 0;
+                while (pos < counts_str.size()) {
+                    // Extract category name up to ':'
+                    size_t colon_pos = counts_str.find(':', pos);
+                    if (colon_pos == std::string::npos) {
+                        break; // Malformed line
+                    }
+
+                    std::string category = counts_str.substr(pos, colon_pos - pos);
+
+                    // category might have trailing non-letters, let's trust the server or ensure category is cleaned
+                    // Move colon_pos + 1 to start reading the number
+                    size_t num_start = colon_pos + 1;
+                    // Find where number ends (stop at first non-digit or end of string)
+                    size_t num_end = num_start;
+                    while (num_end < counts_str.size() && std::isdigit((unsigned char)counts_str[num_end])) {
+                        num_end++;
+                    }
+
+                    if (num_end == num_start) {
+                        // No digits found, malformed
+                        break;
+                    }
+
+                    int count = std::stoi(counts_str.substr(num_start, num_end - num_start));
+                    globalCategoryCounts[category] += count;
+
+                    // Move pos to the next segment
+                    pos = num_end;
+                }
+
             } else {
-                // If there are any other lines, handle them as needed
-                // For now, just print them out
+                // Other lines: print them out or handle as needed
                 std::cout << line << std::endl;
             }
         }
     }
 
-
+    // After finishing all reads, print aggregated category counts
+    // if op2 == "count.exe" scenario or whenever you choose to finalize
+    if (!globalCategoryCounts.empty()) {
+        std::cout << "Global Category Counts:" << std::endl;
+        for (const auto &kv : globalCategoryCounts) {
+            std::cout << kv.first << ": " << kv.second << std::endl;
+        }
+    }
     return 0;
 }
 
