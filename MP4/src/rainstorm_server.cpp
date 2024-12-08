@@ -199,7 +199,7 @@ void RainStormServer::receive_file(int client_socket, const std::string& filenam
     std::ofstream file(filename, std::ios::binary);
     if (!file.is_open()) {
         _log_file << "Failed to open file for writing: " << filename << std::endl;
-        send_ack(client_socket, "ERROR");
+        send_ack(client_socket, "ERROR\n");
         return;
     }
 
@@ -215,7 +215,7 @@ void RainStormServer::receive_file(int client_socket, const std::string& filenam
         // This is unusual but let's just ignore the extra
         if (total_received >= filesize) {
             file.close();
-            send_ack(client_socket, "FILE_RECEIVED");
+            send_ack(client_socket, "FILE_RECEIVED\n");
             _log_file << "File received and saved: " << filename << std::endl;
             return;
         }
@@ -228,7 +228,7 @@ void RainStormServer::receive_file(int client_socket, const std::string& filenam
         if (bytes_received <= 0) {
             _log_file << "Error receiving file content. Expected more bytes." << std::endl;
             file.close();
-            send_ack(client_socket, "ERROR");
+            send_ack(client_socket, "ERROR\n");
             return;
         }
 
@@ -238,7 +238,7 @@ void RainStormServer::receive_file(int client_socket, const std::string& filenam
     }
 
     file.close();
-    send_ack(client_socket, "FILE_RECEIVED");
+    send_ack(client_socket, "FILE_RECEIVED\n");
     _log_file << "File received and saved: " << filename << std::endl;
 }
 
