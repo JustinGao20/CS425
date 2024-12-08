@@ -148,12 +148,17 @@ void RainStormServer::handle_client(int client_socket) {
     while (std::getline(file, line)) {
         auto filteredResults = filterLinesContainingPattern(line, x1_param);
         // Stream results back to the client
-        auto results_to_send = "FILTERED_RESULTS: " + filteredResults;
-        send(client_socket, results_to_send.c_str(), results_to_send.size(), 0);
-        writeFilteredResultsToFile(filteredResults);
-        auto selectResults = extractObjectIDAndSignTypeFromLine(filteredResults);
-        auto results2_to_send = "SELECT_RESULTS: Object ID: " + selectResults.first  + "Sign Type: "  + selectResults.second + "\n";
-        send(client_socket, results2_to_send.c_str(), results2_to_send.size(), 0);
+        if (filteredResults != "") {
+            auto results_to_send = "FILTERED_RESULTS: " + filteredResults;
+            send(client_socket, results_to_send.c_str(), results_to_send.size(), 0);
+            writeFilteredResultsToFile(filteredResults);
+            auto selectResults = extractObjectIDAndSignTypeFromLine(filteredResults);
+            if (selectResults.first == "" && selectResults.second == "") {
+                continue;
+            }
+            auto results2_to_send = "SELECT_RESULTS: Object ID: " + selectResults.first  + "Sign Type: "  + selectResults.second + "\n";
+            send(client_socket, results2_to_send.c_str(), results2_to_send.size(), 0);
+        }
     }
     
     //writeFilteredResultsToFile(full_path, op1, x1_param, op2, x2_param);

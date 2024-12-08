@@ -54,23 +54,12 @@ void writeFilteredResultsToFile(const std::string &line) {
 // Extracts (OBJECTID, Sign_Type) pairs from a vector of CSV lines
 std::pair<std::string, std::string> extractObjectIDAndSignTypeFromLine(const std::string &line) {
     auto fields = splitCSVLine(line);
-
-    std::ofstream outFile("select_output_app1.log");
-    if (!outFile.is_open()) {
-        std::cerr << "Error: cannot open file select_output_app1.txt for writing.\n";
-    }
-
     // Ensure we have enough fields for OBJECTID and Sign_Type
     if (fields.size() <= Sign_Type) {
         fields.resize(Sign_Type + 1, "");
     }
-
     std::string objectID = (OBJECTID < fields.size()) ? fields[OBJECTID] : "";
     std::string signType = (Sign_Type < fields.size()) ? fields[Sign_Type] : "";
-
-    outFile << "objectID" << objectID << "," << "signType" << signType << ","<< "\n";
-    outFile.close();
-
     return {objectID, signType};
 }
 
