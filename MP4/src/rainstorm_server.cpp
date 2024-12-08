@@ -146,20 +146,30 @@ void RainStormServer::handle_client(int client_socket) {
 
     std::string line;
     while (std::getline(file, line)) {
-        auto filteredResults = filterLinesContainingPattern(line, x1_param);
-        // Stream results back to the client
-        if (!filteredResults.empty()) {
-            auto results_to_send = "FILTERED_RESULTS: " + filteredResults + "\n";
-            send(client_socket, results_to_send.c_str(), results_to_send.size(), 0);
-            writeFilteredResultsToFile(filteredResults);
-
-            auto selectResults = extractObjectIDAndSignTypeFromLine(filteredResults);
-            if (selectResults.first.empty() && selectResults.second.empty()) {
-                continue;
+        if (op1 == "filter.exe") {
+            auto filteredResults = filterLinesContainingPattern(line, x1_param);
+            // Stream results back to the client
+            if (!filteredResults.empty()) {
+                auto results_to_send = "FILTERED_RESULTS: " + filteredResults + "\n";
+                send(client_socket, results_to_send.c_str(), results_to_send.size(), 0);
+                writeFilteredResultsToFile(filteredResults);
+                if (op2 == "extract.exe") {
+                    auto selectResults = extractObjectIDAndSignTypeFromLine(filteredResults);
+                    if (selectResults.first.empty() && selectResults.second.empty()) {
+                        continue;
+                    }
+                    auto results2_to_send = "SELECT_RESULTS: Object ID: " + selectResults.first + " Sign Type: " + selectResults.second + "\n";
+                    send(client_socket, results2_to_send.c_str(), results2_to_send.size(), 0);
+                } else if (op2 == "") {
+                    //
+                } else {
+                    //
+                }
             }
-
-            auto results2_to_send = "SELECT_RESULTS: Object ID: " + selectResults.first + " Sign Type: " + selectResults.second + "\n";
-            send(client_socket, results2_to_send.c_str(), results2_to_send.size(), 0);
+        } else if (op1 == ""){
+                    //
+        } else {
+            send(client_socket, "DONE\n", 5, 0);
         }
     }
     

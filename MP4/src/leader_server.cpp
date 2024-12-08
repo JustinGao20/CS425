@@ -41,7 +41,7 @@ void LeaderServer::run(const std::string& src_file,
 void LeaderServer::add_worker(const std::string& worker, int node_id) {
     if (std::find_if(workers.begin(), workers.end(),
         [&worker](const std::pair<std::string, int>& w) { return w.first == worker; }) == workers.end()) {
-        workers.push_back({worker, node_id});
+        workers.emplace_back(std::move(worker), node_id);
         log_file << "Added new worker: " << worker << std::endl;
     } else {
         log_file << "Worker " << worker << " already exists in the list." << std::endl;
@@ -51,8 +51,7 @@ void LeaderServer::add_worker(const std::string& worker, int node_id) {
 // Remove a worker from the list
 void LeaderServer::delete_worker(const std::string& worker, int node_id) {
     auto it = std::remove_if(workers.begin(), workers.end(),
-        [&worker](const std::pair<std::string, int>& w) { return w.first == worker; });
-
+        [worker](const std::pair<std::string, int>& w) { return w.first == worker; });
     if (it != workers.end()) {
         workers.erase(it, workers.end());
         log_file << "Removed worker: " << worker << std::endl;
