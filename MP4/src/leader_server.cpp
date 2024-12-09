@@ -186,8 +186,8 @@ void LeaderServer::handle_failure(const std::string& failed_worker, int failed_w
     }
 
     if (globalOp1 == "filter.exe" && globalOp2 == "extract.exe") {
-        const std::string results_file = "HyDFS/APP1_results.txt";
-        const std::string duplicate_file = "HyDFS/APP1_duplicate.txt";
+        const std::string results_file = "Log/APP1_results.txt";
+        const std::string duplicate_file = "Log/APP1_duplicate.txt";
 
         std::ifstream input_file(results_file);
         std::ofstream duplicate_output(duplicate_file, std::ios::app);
@@ -208,9 +208,9 @@ void LeaderServer::handle_failure(const std::string& failed_worker, int failed_w
 
     {
         std::lock_guard<std::mutex> lock(assign_mutex);
-        if (globalCategoryCounts.find(failed_worker) != globalCategoryCounts.end()) {
-            globalCategoryCounts.erase(failed_worker);
-            log_file << "Removed global category counts for failed worker: " << failed_worker << std::endl;
+        if (globalCategoryCounts.find(std::to_string(failed_worker_id)) != globalCategoryCounts.end()) {
+            globalCategoryCounts.erase(std::to_string(failed_worker_id));
+            log_file << "Removed global category counts for failed worker: " << failed_worker_id << std::endl;
         }
     }
     
@@ -366,8 +366,8 @@ void LeaderServer::assignWorks(const std::string& src_file,
 }
 
 void LeaderServer::remove_duplicates_from_results() {
-    const std::string results_file = "HyDFS/APP1_results.txt";
-    const std::string duplicate_file = "HyDFS/APP1_duplicate.txt";
+    const std::string results_file = "Log/APP1_results.txt";
+    const std::string duplicate_file = "Log/APP1_duplicate.txt";
 
     std::unordered_set<std::string> duplicate_lines;
 
@@ -391,7 +391,7 @@ void LeaderServer::remove_duplicates_from_results() {
         return;
     }
 
-    std::ofstream temp_output("HyDFS/APP1_results_cleaned.txt");
+    std::ofstream temp_output("Log/APP1_results_cleaned.txt");
     if (!temp_output.is_open()) {
         std::cerr << "Error: Unable to create temporary results file." << std::endl;
         return;
@@ -409,7 +409,7 @@ void LeaderServer::remove_duplicates_from_results() {
 
     // Step 3: Replace the original results file with the cleaned file
     fs::remove(results_file);                      // Remove the original file
-    fs::rename("HyDFS/APP1_results_cleaned.txt", results_file); // Rename the cleaned file
+    fs::rename("Log/APP1_results_cleaned.txt", results_file); // Rename the cleaned file
 
     std::cout << "Removed duplicate lines from results successfully." << std::endl;
 }
