@@ -7,6 +7,10 @@
 #include <string>
 #include <fstream>
 #include <functional>
+#include <thread>
+#include <mutex>
+#include <atomic>
+#include <condition_variable>
 
 #include "rainstorm_client.h"
 
@@ -20,7 +24,23 @@ private:
 public:
     // Global shared category counts
     std::unordered_map<std::string, std::unordered_map<std::string, int>> globalCategoryCounts;
+    std::unordered_map<std::string, std::string> partitionAssignments;
+    std::unordered_map<std::string, std::thread> activeThreads;
+    std::mutex assign_mutex;
+    std::atomic<int> completedTasks; // Tracks the number of completed partitions
+    std::condition_variable cv_all_done;
+    std::mutex cv_mutex;
+
+    std::string globalSrcFile;
+    std::string globalDestFile;
+    std::string globalOp1;
+    std::string globalX1Param;
+    std::string globalOp2;
+    std::string globalX2Param;
+
     // Constructor
+    ~LeaderServer();
+
     LeaderServer(std::ofstream& log, int num_tasks);
 
     // Add a new worker to the list

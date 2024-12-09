@@ -12,7 +12,20 @@
 
 namespace fs = std::filesystem;
 
+LeaderServer::~LeaderServer() {
+    log_file << "Cleaning up LeaderServer resources..." << std::endl;
 
+    // Ensure all threads in activeThreads are either joined or detached
+    for (auto& [worker, thread] : activeThreads) {
+        if (thread.joinable()) {
+            log_file << "Joining thread for worker: " << worker << std::endl;
+            thread.join();
+        }
+    }
+    activeThreads.clear();
+
+    log_file << "LeaderServer cleanup complete." << std::endl;
+}
 
 // Constructor for LeaderServer
 LeaderServer::LeaderServer(std::ofstream& log, int num_tasks)
@@ -32,6 +45,13 @@ void LeaderServer::run(const std::string& src_file,
     log_file << "  Number of tasks: " << num_tasks << std::endl;
     log_file << "  op1: " << op1 << ", X1: " << x1_param << std::endl;
     log_file << "  op2: " << op2 << ", X2: " << x2_param << std::endl;
+
+    globalSrcFile = src_file;
+    globalDestFile = dest_file;
+    globalOp1 = op1;
+    globalX1Param = x1_param;
+    globalOp2 = op2;
+    globalX2Param = x2_param;
 
     // Step 1: Distribute files to workers
     distributeFiles(src_file);
@@ -59,6 +79,7 @@ void LeaderServer::delete_worker(const std::string& worker, int node_id) {
         [worker](const std::pair<std::string, int>& w) { return w.first == worker; });
     if (it != workers.end()) {
         workers.erase(it, workers.end());
+        handle_failure(worker);
         log_file << "Removed worker: " << worker << std::endl;
     } else {
         log_file << "Worker " << worker << " not found in the list." << std::endl;
@@ -130,9 +151,91 @@ void LeaderServer::distributeFiles(const std::string& src_file) {
     sourceFile.close();
 }
 
-// Handle worker failure and reschedule tasks
+
 void LeaderServer::handle_failure(const std::string& failed_worker) {
-    log_file << "Worker " << failed_worker << " failed. Rescheduling tasks." << std::endl;
+    log_file << "Worker " << failed_worker << " failed. Checking for active tasks..." << std::endl;
+
+    std::string failedPartition;
+    bool has_active_task = false;
+    {
+        std::lock_guard<std::mutex> lock(assign_mutex);
+
+        // Stop the thread associated with the failed worker
+        auto thread_it = activeThreads.find(failed_worker);
+        if (thread_it != activeThreads.end()) {
+            if (thread_it->second.joinable()) {
+                thread_it->second.detach(); // Ensure the thread is properly detached
+            }
+            activeThreads.erase(thread_it); // Remove the thread from the map
+            has_active_task = true;
+        }
+
+        // Find the partition assigned to the failed worker
+        auto partition_it = std::find_if(partitionAssignments.begin(), partitionAssignments.end(),
+                                         [&failed_worker](const auto& entry) {
+                                             return entry.second == failed_worker;
+                                         });
+        if (partition_it != partitionAssignments.end()) {
+            failedPartition = partition_it->first;
+            partitionAssignments.erase(partition_it);
+        }
+    }
+
+    if (!has_active_task || failedPartition.empty()) {
+        log_file << "No active task or partition for failed worker: " << failed_worker << std::endl;
+        return;
+    }
+
+    // Reschedule the partition
+    std::pair<std::string, int> new_worker;
+    {
+        std::lock_guard<std::mutex> lock(assign_mutex);
+
+        auto worker_it = std::find_if(workers.begin(), workers.end(),
+                                  [this, &failed_worker](const auto& worker_entry) {
+                                      const std::string& worker_name = worker_entry.first;
+                                      return worker_name != failed_worker &&
+                                             activeThreads.find(worker_name) == activeThreads.end(); // Not active
+                                  });
+        if (worker_it != workers.end()) {
+            new_worker = *worker_it; // Assign the entire pair (name and port)
+            partitionAssignments[failedPartition] = new_worker.first;
+        } else {
+            log_file << "No available workers to reschedule partition: " << failedPartition << std::endl;
+            return;
+        }
+    }
+
+    int port = 8090 + new_worker.second; // Use the port from the pair
+
+    log_file << "Rescheduling partition: " << failedPartition << " to worker: " << new_worker.first << " on port: " << port << std::endl;
+
+    // Resend the partition
+    std::thread new_task([=, this]() {
+        std::ofstream client_log_file("rainstorm_client_" + new_worker.first + ".log", std::ios::app);
+        RainStormClient client(new_worker.first, port, client_log_file);
+
+        int result = client.send_rainstorm_file(failedPartition, globalDestFile, globalOp1, globalX1Param, globalOp2, globalX2Param, globalCategoryCounts);
+
+        if (result == 1) {
+            log_file << "Worker " << new_worker.first << " completed rescheduled task for partition: " << failedPartition << std::endl;
+
+            {
+                std::lock_guard<std::mutex> lock(cv_mutex);
+                completedTasks++;
+                if (completedTasks == numPartitions) {
+                    cv_all_done.notify_all();
+                }
+            }
+        } else {
+            log_file << "Error: Worker " << new_worker.first << " failed to process rescheduled partition: " << failedPartition << std::endl;
+        }
+    });
+
+    {
+        std::lock_guard<std::mutex> lock(assign_mutex);
+        activeThreads[new_worker.first] = std::move(new_task);
+    }
 }
 
 void LeaderServer::assignWorks(const std::string& src_file, 
@@ -161,47 +264,47 @@ void LeaderServer::assignWorks(const std::string& src_file,
         return;
     }
 
-    // Lambda function to run tasks in parallel
-    auto task = [&](const std::string& partition, const std::string& worker, int port, int workerIndex) {
-        // Create a log file for the client
-        std::ofstream client_log_file("rainstorm_client_" + std::to_string(workerIndex) + ".log", std::ios::app);
-
-        // Initialize the client
-        RainStormClient client(worker, port, client_log_file);
-
-        // Send the task to the worker
-        int result = client.send_rainstorm_file(partition, dest_file, op1, x1_param, op2, x2_param, globalCategoryCounts);
-
-        if (result == 0) {
-            log_file << "Worker " << worker << " completed task for partition: " 
-                     << partition << std::endl;
-        } else {
-            log_file << "Error: Worker " << worker << " failed to process partition: " 
-                     << partition << std::endl;
-        }
-    };
-
-    // Vector to hold threads
-    std::vector<std::thread> threads;
-
-    // Assign partitions to workers in a round-robin manner
+    completedTasks = 0;
     int workerIndex = 0;
+
     for (const auto& partition : partitionFiles) {
         const std::string& worker = workers[workerIndex].first;
         int port = 8090 + workers[workerIndex].second;
 
-        // Start a new thread for each task
-        threads.emplace_back(task, partition, worker, port, workerIndex);
+        {
+            std::lock_guard<std::mutex> lock(assign_mutex);
+            partitionAssignments[partition] = worker;
+        }
 
-        // Move to the next worker (round-robin)
+        // Create and track a thread for the task
+        activeThreads[worker] = std::thread([=, this]() {
+            std::ofstream client_log_file("rainstorm_client_" + worker + ".log", std::ios::app);
+            RainStormClient client(worker, port, client_log_file);
+
+            int result = client.send_rainstorm_file(partition, dest_file, op1, x1_param, op2, x2_param, globalCategoryCounts);
+
+            if (result == 1) {
+                log_file << "Worker " << worker << " completed task for partition: " << partition << std::endl;
+
+                {
+                    std::lock_guard<std::mutex> lock(cv_mutex);
+                    completedTasks++;
+                    if (completedTasks == numPartitions) {
+                        cv_all_done.notify_all();
+                    }
+                }
+            } else {
+                log_file << "Error: Worker " << worker << " failed to process partition: " << partition << std::endl;
+            }
+        });
+
         workerIndex = (workerIndex + 1) % workers.size();
     }
 
-    // Wait for all threads to finish
-    for (auto& t : threads) {
-        if (t.joinable()) {
-            t.join();
-        }
+    // Wait for all tasks to complete
+    {
+        std::unique_lock<std::mutex> lock(cv_mutex);
+        cv_all_done.wait(lock, [this]() { return completedTasks == numPartitions; });
     }
 
     std::cout << "All partitions processed successfully." << std::endl;

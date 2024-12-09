@@ -207,6 +207,8 @@ int RainStormClient::send_rainstorm_file(
                 std::cout << line << std::endl;
             } else if (line.find("COUNT_RESULTS:") != std::string::npos) {
                 handle_count_results(line);
+            } else if (line.find("DONE") != std::string::npos) {
+                return 1;
             } else {
                 // Unrecognized line, just print for debugging
                 std::cout << line << std::endl;
