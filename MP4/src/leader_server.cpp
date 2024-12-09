@@ -9,7 +9,7 @@
 #include <thread>
 #include <mutex>
 #include <unordered_map>
-
+#include <unordered_set>
 namespace fs = std::filesystem;
 
 LeaderServer::~LeaderServer() {
@@ -79,7 +79,7 @@ void LeaderServer::delete_worker(const std::string& worker, int node_id) {
         [worker](const std::pair<std::string, int>& w) { return w.first == worker; });
     if (it != workers.end()) {
         workers.erase(it, workers.end());
-        handle_failure(worker);
+        handle_failure(worker, node_id);
         log_file << "Removed worker: " << worker << std::endl;
     } else {
         log_file << "Worker " << worker << " not found in the list." << std::endl;
@@ -152,9 +152,8 @@ void LeaderServer::distributeFiles(const std::string& src_file) {
 }
 
 
-void LeaderServer::handle_failure(const std::string& failed_worker) {
+void LeaderServer::handle_failure(const std::string& failed_worker, int failed_worker_id) {
     log_file << "Worker " << failed_worker << " failed. Checking for active tasks..." << std::endl;
-
     std::string failedPartition;
     bool has_active_task = false;
     {
@@ -186,6 +185,35 @@ void LeaderServer::handle_failure(const std::string& failed_worker) {
         return;
     }
 
+    if (globalOp1 == "filter.exe" && globalOp2 == "extract.exe") {
+        const std::string results_file = "HyDFS/APP1_results.txt";
+        const std::string duplicate_file = "HyDFS/APP1_duplicate.txt";
+
+        std::ifstream input_file(results_file);
+        std::ofstream duplicate_output(duplicate_file, std::ios::app);
+
+        if (!input_file.is_open() || !duplicate_output.is_open()) {
+            log_file << "Error: Unable to open files for cleanup." << std::endl;
+            return;
+        }
+        std::string line;
+        while (std::getline(input_file, line)) {
+            if (line.find("WORKER: " + std::to_string(failed_worker_id)) != std::string::npos) {
+                duplicate_output << line << "\n";
+            }
+        }
+        duplicate_output.close();
+    }
+
+
+    {
+        std::lock_guard<std::mutex> lock(assign_mutex);
+        if (globalCategoryCounts.find(failed_worker) != globalCategoryCounts.end()) {
+            globalCategoryCounts.erase(failed_worker);
+            log_file << "Removed global category counts for failed worker: " << failed_worker << std::endl;
+        }
+    }
+    
     // Reschedule the partition
     std::pair<std::string, int> new_worker;
     {
@@ -333,4 +361,55 @@ void LeaderServer::assignWorks(const std::string& src_file,
             std::cout << "  Category: " << category << " -> Total Count: " << total_count << std::endl;
         }
     }
+
+    remove_duplicates_from_results();
+}
+
+void LeaderServer::remove_duplicates_from_results() {
+    const std::string results_file = "HyDFS/APP1_results.txt";
+    const std::string duplicate_file = "HyDFS/APP1_duplicate.txt";
+
+    std::unordered_set<std::string> duplicate_lines;
+
+    // Step 1: Load duplicate lines into a set
+    std::ifstream dup_input(duplicate_file);
+    if (!dup_input.is_open()) {
+        std::cerr << "Error: Unable to open duplicate file." << std::endl;
+        return;
+    }
+
+    std::string line;
+    while (std::getline(dup_input, line)) {
+        duplicate_lines.insert(line);
+    }
+    dup_input.close();
+
+    // Step 2: Filter APP1_results.txt and remove duplicate lines
+    std::ifstream results_input(results_file);
+    if (!results_input.is_open()) {
+        std::cerr << "Error: Unable to open results file." << std::endl;
+        return;
+    }
+
+    std::ofstream temp_output("HyDFS/APP1_results_cleaned.txt");
+    if (!temp_output.is_open()) {
+        std::cerr << "Error: Unable to create temporary results file." << std::endl;
+        return;
+    }
+
+    while (std::getline(results_input, line)) {
+        if (duplicate_lines.find(line) == duplicate_lines.end()) {
+            // Write back only non-duplicate lines
+            temp_output << line << "\n";
+        }
+    }
+
+    results_input.close();
+    temp_output.close();
+
+    // Step 3: Replace the original results file with the cleaned file
+    fs::remove(results_file);                      // Remove the original file
+    fs::rename("HyDFS/APP1_results_cleaned.txt", results_file); // Rename the cleaned file
+
+    std::cout << "Removed duplicate lines from results successfully." << std::endl;
 }

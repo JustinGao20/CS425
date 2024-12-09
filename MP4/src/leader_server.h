@@ -59,7 +59,7 @@ public:
                        const std::string& x2_param);
 
     // Handle worker failure and reschedule tasks
-    void handle_failure(const std::string& failed_worker);
+    void handle_failure(const std::string& failed_worker, int failed_worker_id);
 
     // Distribute files into /filename/partitionX.txt with 5 equal parts
     void distributeFiles(const std::string& sourceFilePath);
@@ -70,6 +70,8 @@ public:
                                 const std::string& x1_param, 
                                 const std::string& op2, 
                                 const std::string& x2_param);
+
+    void remove_duplicates_from_results();
 };
 
 #endif // LEADER_SERVER_H

@@ -195,17 +195,16 @@ int RainStormClient::send_rainstorm_file(
             if (line.find("FILTERED_RESULTS:") != std::string::npos ||
                 line.find("MATCHED_RESULTS:") != std::string::npos) {
                 // Write to intermediate results file
-                std::ofstream intermediate_file("intermediate_results.txt", std::ios::app);
+                std::ofstream intermediate_file("HyDFS/intermediate_results.txt", std::ios::app);
                 if (intermediate_file.is_open()) {
                     intermediate_file << line << "\n";
                     intermediate_file.close();
                 } else {
                     _log_file << "Failed to open intermediate results file." << std::endl;
                 }
-            } else if (line.rfind("SELECT_RESULTS:", 0) == 0) {
-                // SELECT_RESULTS lines start with "SELECT_RESULTS:"
+            } else if (line.find("SELECT_RESULTS:") != std::string::npos) {
                 // Write to results file
-                std::ofstream final_file("results.txt", std::ios::app);
+                std::ofstream final_file("HyDFS/APP1_results.txt", std::ios::app);
                 if (final_file.is_open()) {
                     final_file << line << "\n";
                     final_file.close();
