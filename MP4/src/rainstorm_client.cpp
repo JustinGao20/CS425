@@ -204,7 +204,14 @@ int RainStormClient::send_rainstorm_file(
                 }
             } else if (line.rfind("SELECT_RESULTS:", 0) == 0) {
                 // SELECT_RESULTS lines start with "SELECT_RESULTS:"
-                std::cout << line << std::endl;
+                // Write to results file
+                std::ofstream final_file("results.txt", std::ios::app);
+                if (final_file.is_open()) {
+                    final_file << line << "\n";
+                    final_file.close();
+                } else {
+                    _log_file << "Failed to open results file." << std::endl;
+                }
             } else if (line.find("COUNT_RESULTS:") != std::string::npos) {
                 handle_count_results(line);
             } else if (line.find("DONE") != std::string::npos) {
