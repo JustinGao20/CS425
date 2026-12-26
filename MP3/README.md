@@ -1,27 +1,28 @@
-## CS425 MP1 - Distributed Log Querying
+# MP3 — HyDFS
 
-  
+Replicated file system on a consistent-hashing ring, built on the MP2 membership layer. See the [top-level README](../README.md#mp3--hydfs-a-hybrid-distributed-file-system) for the design and the [report](CS425_MP3_Report_.pdf) for measurements.
 
-Follow these instructions to run the distributed log querier -
+## Build and run
 
-  
+Requires OpenSSL (`-lssl -lcrypto`).
 
-1. Configure hostnames and port numbers in client.cpp in the `main()` function.
-2. Build the client and server program on all machines on your distributed system.
-	`make`
-3. `server` and `client` executables would be build with g++ compiler
-4. Run the servers on all machines using following command, use the same port number as configured in client
-	`./server <port number>`
-5. Place your log files in `../logs/` directory. Only one file per server is expected.
-6. Run following command on any of your machine to query log files from all machines
-	`./client grep [options] [pattern]`
-	Examples - 
-	- `./client grep"ERROR"` ->
-	- `./client grep -c "ERROR"` -> number of matching lines
-	- `./client grep -n "ERROR"` -> matching lines with line numbers
-	- `./client grep -e ".*Exception"` -> for regex matching
-The program will query log files present in `../logs/` directory on each server and display number of lines matching per file and a combined result as well.  The standard output will only show number of lines per file and total, actual lines would be stored in a file called `grep_output.txt`
+```bash
+make
+./node <node_id>      # 1..10, one per VM; then type `join`
+```
 
-Alternatively, to run servers on all machines all at once run `bash init.sh`. Make sure to follow instruction and change paths to secret tokens and passwords in the script. You can also configure port number for server in the file.
+## Commands
 
-To run unit tests, build client on any of the machien using `make` and run `bash unit-test`. Verify that the results retruned by distributed program is the same as expected. Test log files are present in `./test` directory. The directory also has script to generate random log files. Acknowledgement - we have taken help from code LLMs for writing python script for generating random log files, since that was auxillary task for this assignment.
+All MP2 commands, plus:
+
+| Command | |
+|---|---|
+| `create <local> <hydfs>` | Upload a file |
+| `get <hydfs> <local>` | Download from any replica |
+| `getfromreplica <vm> <hydfs> <local>` | Download from a specific replica |
+| `append <local> <hydfs>` | Append a local file's contents |
+| `multiappend <hydfs> <vm_i> <local_i> ...` | Concurrent appends from several VMs |
+| `merge <hydfs>` | Make all replicas identical |
+| `ls <hydfs>` · `store` · `list_mem_ids` | File location, local files, ring ids |
+
+`dataset/` holds sample text files used for testing.
